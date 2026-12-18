@@ -1,0 +1,125 @@
+{
+ "id": "cinematic-story-poster",
+ "legacy": [
+  "red-editorial"
+ ],
+ "best_for": [
+  "cinematic shorts",
+  "brand films",
+  "AI-generated footage stories",
+  "motivational manifestos"
+ ],
+ "avoid_for": [
+  "meetings",
+  "fast list content"
+ ],
+ "pace": {
+  "visual_shot_s": [
+   1.2,
+   3.0
+  ],
+  "zoom_cycle": [
+   [
+    1.0,
+    1.08
+   ],
+   [
+    1.15,
+    1.05
+   ],
+   [
+    1,
+    1.12
+   ]
+  ]
+ },
+ "hook": {
+  "title": true,
+  "font": "Poster",
+  "size": 200,
+  "color": "#F00523",
+  "x": 90,
+  "y": 520,
+  "w": 900,
+  "h": 420,
+  "case": "upper",
+  "dur_s": 2.4,
+  "words": 1,
+  "arc": 90,
+  "pick": "keyword"
+ },
+ "captions": {
+  "mode": "accumulate",
+  "chunk_words": [
+   1,
+   3
+  ],
+  "case": "sentence",
+  "font": "Sans",
+  "size": 64,
+  "color": "#FFFFFF",
+  "x": 90,
+  "w": 700,
+  "y": 1100,
+  "h": 90,
+  "align": "left",
+  "motion": "Pop",
+  "speed": 0.12,
+  "emphasis": {
+   "case": "upper",
+   "font": "Poster",
+   "size": 200,
+   "color": "#F00523",
+   "y": 1180,
+   "w": 900,
+   "h": 260,
+   "max_per_group": 1,
+   "rotation": -4,
+   "ratio": 0.18
+  }
+ },
+ "stack_y": [
+  1000,
+  1100,
+  1200,
+  1300
+ ],
+ "cards": {
+  "every_groups": 0,
+  "pivot": true,
+  "bg": "#D22B1E",
+  "shade": 1,
+  "font": "Poster",
+  "size": 200,
+  "color": "#FFFFFF",
+  "x": 90,
+  "w": 900,
+  "y": 760,
+  "h": 380,
+  "align": "center",
+  "motion": "Pop",
+  "speed": 0.14,
+  "rotation": -8
+ },
+ "broll": {
+  "every_groups": 2,
+  "layout": "metaphor_cutaway",
+  "note": "Thematic metaphor shots, red practical in frame when red type enters; one full-red pivot frame per video."
+ },
+ "sfx": {
+  "emphasis": "impact",
+  "cut": "whoosh",
+  "pivot": "riser+silence"
+ },
+ "music": true,
+ "effects": true,
+ "name": "Cinematic Story Poster",
+ "number": 7,
+ "tags": [
+  "cinematic",
+  "storytelling",
+  "brand-film",
+  "motivational",
+  "ai-footage"
+ ]
+}

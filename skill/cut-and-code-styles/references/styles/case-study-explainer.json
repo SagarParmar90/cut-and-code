@@ -1,0 +1,276 @@
+{
+  "number": 5,
+  "id": "case-study-explainer",
+  "name": "Case Study Explainer",
+  "summary": "Long-form numbered case studies with presenter window, evidence cards and marker highlights",
+  "source": {
+    "file": "Video-57421.mp4",
+    "sha256": "016c86a92d919af53e39ff8dba8d39cf4e0e94c2d9a8a265369eb68a083b53be",
+    "width": 1280,
+    "height": 720,
+    "avg_frame_rate": "30/1",
+    "duration": "196.100000"
+  },
+  "observed_frames": [
+    "7.0 presenter on map",
+    "25.7 green shelf studio",
+    "44.4 numbered chapter",
+    "53.7–77.1 highlighted source and metrics with presenter at right",
+    "86.4 second chapter",
+    "114.4–128.4 panels and clock",
+    "179.8 presenter returns"
+  ],
+  "measurements": {
+    "detector": "REA Video, local, no VLM. Candidate boundaries include graphic changes. Audio measures use the mixed track. Tempo, voice and effects are estimates, null means unknown.",
+    "shots": 22,
+    "median_seconds": 3.966,
+    "starts_seconds": [
+      0.0,
+      0.867,
+      3.4,
+      4.867,
+      6.867,
+      10.5,
+      15.6,
+      23.067,
+      40.633,
+      42.133,
+      45.133,
+      56.933,
+      61.5,
+      79.833,
+      84.6,
+      87.6,
+      134.467,
+      137.467,
+      179.3,
+      182.633,
+      188.8,
+      191.8
+    ],
+    "mixed_dbfs": -16.9,
+    "peak_dbfs": -0.5,
+    "tempo_bpm": 78.0,
+    "voice_pct": 85.0,
+    "effect_candidates": [
+      [
+        61.66,
+        "ding"
+      ],
+      [
+        109.69,
+        "pop"
+      ],
+      [
+        116.14,
+        "pop"
+      ],
+      [
+        133.35,
+        "whoosh"
+      ],
+      [
+        168.72,
+        "ding"
+      ]
+    ]
+  },
+  "adaptation": {
+    "story": "Introduce the real question, then repeat case, evidence, explanation and result. Return to the presenter for the synthesis. Compress the 196-second source structure into fewer complete cases for a reel.",
+    "composition_light": "Preserve neutral skin against rich green or another consistent studio background. Use blue-white pages with subtle shadow. In portrait, put the evidence above the speaker or alternate them.",
+    "typography": "Use dark readable sans, blue chapter numbers, thin borders and one restrained yellow marker. Show units and source context. Keep numbers large only after the evidence is readable.",
+    "motion": "Introduce a page with a short rise, then hold and move the highlight. Give dense material extra time. Cut to the speaker on interpretation and reset every new case.",
+    "audio": "Continuous voice carries each case. Prefer clean room tone and sparse ticks. Do not let looped music or transitions compete with figures.",
+    "fallback_and_close": "Use a verbatim statement when no evidence is available. Do not manufacture statistics, charts, receipts or citations. Finish with the supported finding."
+  },
+  "palette_approx": [
+    "#2875DF",
+    "#172234",
+    "#FAFBFF",
+    "#FFE795"
+  ],
+  "sound_defaults": {
+    "music": false,
+    "effects": false
+  },
+  "layouts": {
+    "hook": {
+      "layers": [
+        {
+          "kind": "box",
+          "color": "#FAFBFF",
+          "x": 73,
+          "y": 1115,
+          "w": 934,
+          "h": 392,
+          "motion": "Wipe",
+          "speed": 0.18,
+          "radius": 20,
+          "paper": true
+        },
+        {
+          "kind": "box",
+          "color": "#2875DF",
+          "x": 120,
+          "y": 1173,
+          "w": 100,
+          "h": 12,
+          "motion": "Wipe",
+          "speed": 0.18,
+          "radius": 4
+        },
+        {
+          "slot": "headline",
+          "font": "Strong",
+          "size": 92,
+          "color": "#172234",
+          "x": 118,
+          "y": 1210,
+          "w": 844,
+          "h": 125,
+          "motion": "Rise",
+          "speed": 0.23,
+          "align": "left",
+          "flat": true
+        },
+        {
+          "slot": "support",
+          "font": "Book",
+          "size": 53,
+          "color": "#2875DF",
+          "x": 118,
+          "y": 1350,
+          "w": 844,
+          "h": 86,
+          "motion": "Fade",
+          "speed": 0.23,
+          "align": "left",
+          "flat": true
+        }
+      ],
+      "shade": 0,
+      "bg": "#18181D",
+      "zoom": [
+        1,
+        1
+      ]
+    },
+    "beat": {
+      "layers": [
+        {
+          "kind": "box",
+          "color": "#FFE795",
+          "x": 93,
+          "y": 1252,
+          "w": 894,
+          "h": 123,
+          "motion": "Wipe",
+          "speed": 0.18,
+          "radius": 4
+        },
+        {
+          "slot": "headline",
+          "font": "Strong",
+          "size": 78,
+          "color": "#172234",
+          "x": 116,
+          "y": 1256,
+          "w": 848,
+          "h": 106,
+          "motion": "Wipe",
+          "speed": 0.23,
+          "flat": true
+        },
+        {
+          "slot": "support",
+          "font": "Strong",
+          "size": 55,
+          "color": "#FAFBFF",
+          "x": 106,
+          "y": 1384,
+          "w": 868,
+          "h": 94,
+          "motion": "Fade",
+          "speed": 0.23
+        }
+      ],
+      "shade": 0,
+      "bg": "#18181D",
+      "zoom": [
+        1,
+        1
+      ]
+    },
+    "card": {
+      "layers": [
+        {
+          "slot": "headline",
+          "font": "Strong",
+          "size": 128,
+          "color": "#2875DF",
+          "x": 94,
+          "y": 759,
+          "w": 892,
+          "h": 224,
+          "motion": "Rise",
+          "speed": 0.23,
+          "flat": true,
+          "align": "left"
+        },
+        {
+          "kind": "box",
+          "color": "#FFE795",
+          "x": 98,
+          "y": 1030,
+          "w": 220,
+          "h": 10,
+          "motion": "Wipe",
+          "speed": 0.18,
+          "radius": 4
+        },
+        {
+          "slot": "support",
+          "font": "Book",
+          "size": 60,
+          "color": "#2875DF",
+          "x": 98,
+          "y": 1090,
+          "w": 884,
+          "h": 100,
+          "motion": "Fade",
+          "speed": 0.23,
+          "flat": true,
+          "align": "left"
+        }
+      ],
+      "shade": 1,
+      "bg": "#FAFBFF",
+      "zoom": [
+        1,
+        1
+      ]
+    },
+    "clean": {}
+  },
+  "tags": [
+    "long-form",
+    "case-study",
+    "listicle",
+    "business",
+    "youtube"
+  ],
+  "best_for": [
+    "long-form case studies",
+    "numbered listicles",
+    "business/AI tool breakdowns",
+    "3-minute YouTube explainers"
+  ],
+  "avoid_for": [
+    "under-30s clips"
+  ],
+  "legacy_ids": [
+    "evidence-desk"
+  ],
+  "dna": "references/dna/case-study-explainer.md",
+  "dna_rules": "references/dna/case-study-explainer.json"
+}

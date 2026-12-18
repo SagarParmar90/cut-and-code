@@ -1,0 +1,249 @@
+{
+  "number": 7,
+  "id": "cinematic-story-poster",
+  "name": "Cinematic Story Poster",
+  "summary": "Cinematic stories with curved red poster headlines, price tags and a hard red pivot",
+  "source": {
+    "file": "Video-93544.mp4",
+    "sha256": "3b3622fbcfbd33eaab1bc1042725dc74e466783bc1fad175eab6af6135a06b66",
+    "width": 960,
+    "height": 720,
+    "avg_frame_rate": "30/1",
+    "duration": "44.533333"
+  },
+  "observed_frames": [
+    "0.5–1.6 arched headline framing a face",
+    "5.8 red price callouts",
+    "8.0–12.2 perspective type and foliage",
+    "13.3 silhouette on red",
+    "23.9 high-key reversal",
+    "32.4–35.6 escalating list",
+    "43.0 white finale"
+  ],
+  "measurements": {
+    "detector": "REA Video, local, no VLM. Candidate boundaries include graphic changes. Audio measures use the mixed track. Tempo, voice and effects are estimates, null means unknown.",
+    "shots": 18,
+    "median_seconds": 2.35,
+    "starts_seconds": [
+      0.0,
+      2.3,
+      4.867,
+      7.5,
+      12.867,
+      15.267,
+      17.733,
+      19.167,
+      21.733,
+      22.767,
+      24.733,
+      26.267,
+      27.6,
+      31.733,
+      36.667,
+      38.033,
+      40.067,
+      41.767
+    ],
+    "mixed_dbfs": -16.7,
+    "peak_dbfs": -1.0,
+    "tempo_bpm": 108.0,
+    "voice_pct": 43.0,
+    "effect_candidates": [
+      [
+        7.25,
+        "whoosh"
+      ],
+      [
+        12.2,
+        "ding"
+      ],
+      [
+        14.76,
+        "pop"
+      ],
+      [
+        17.89,
+        "ding"
+      ],
+      [
+        21.61,
+        "whoosh"
+      ],
+      [
+        21.82,
+        "ding"
+      ],
+      [
+        21.98,
+        "whoosh"
+      ],
+      [
+        24.29,
+        "pop"
+      ],
+      [
+        27.62,
+        "ding"
+      ],
+      [
+        34.87,
+        "whoosh"
+      ],
+      [
+        40.55,
+        "ding"
+      ],
+      [
+        41.76,
+        "whoosh"
+      ]
+    ]
+  },
+  "adaptation": {
+    "story": "Frame an obstacle, escalate the stakes with specific examples, break the tone at the turning point and land on one decisive word.",
+    "composition_light": "Preserve warm practical light and deep shadows. Use a bright frame at the reversal. Alternate low wide views with direct close-ups. Refit the 4:3 arch into clear portrait headroom.",
+    "typography": "Use condensed uppercase poster type in saturated red with small warm-white connectors. Let one word occupy the upper third. Reserve the curved baseline for the hook.",
+    "motion": "Enter on a stressed syllable, then hold. Stagger repeated beats and vary shot size. Let the final headline reverse to white. Avoid covering eyes or losing the keyword to a mask.",
+    "audio": "Use one weighted impact on the pivot and smaller hits for the list. Preserve the last consonant and decay. Do not over-score an already mixed source.",
+    "fallback_and_close": "Use foreground type in free space if a matte is missing. Avoid arcs on joined scripts. Suggest floor perspective with placement rather than promising 3D tracking."
+  },
+  "palette_approx": [
+    "#ED0526",
+    "#181518",
+    "#FFF9F3",
+    "#A41422"
+  ],
+  "sound_defaults": {
+    "music": false,
+    "effects": true
+  },
+  "layouts": {
+    "hook": {
+      "layers": [
+        {
+          "slot": "headline",
+          "font": "Poster",
+          "size": 155,
+          "color": "#ED0526",
+          "x": 114,
+          "y": 164,
+          "w": 852,
+          "h": 354,
+          "motion": "Pop",
+          "speed": 0.23,
+          "arc": 81
+        },
+        {
+          "slot": "support",
+          "font": "Strong",
+          "size": 70,
+          "color": "#FFF9F3",
+          "x": 112,
+          "y": 1225,
+          "w": 856,
+          "h": 120,
+          "motion": "Rise",
+          "speed": 0.23
+        }
+      ],
+      "shade": 0.09,
+      "bg": "#18181D",
+      "zoom": [
+        1,
+        1.085
+      ]
+    },
+    "beat": {
+      "layers": [
+        {
+          "slot": "headline",
+          "font": "Poster",
+          "size": 131,
+          "color": "#ED0526",
+          "x": 110,
+          "y": 1165,
+          "w": 860,
+          "h": 213,
+          "motion": "Wipe",
+          "speed": 0.23
+        },
+        {
+          "slot": "support",
+          "font": "Strong",
+          "size": 55,
+          "color": "#FFF9F3",
+          "x": 108,
+          "y": 1400,
+          "w": 864,
+          "h": 89,
+          "motion": "Fade",
+          "speed": 0.23
+        }
+      ],
+      "shade": 0.13,
+      "bg": "#18181D",
+      "zoom": [
+        1,
+        1
+      ]
+    },
+    "card": {
+      "layers": [
+        {
+          "slot": "headline",
+          "font": "Poster",
+          "size": 166,
+          "color": "#FFF9F3",
+          "x": 112,
+          "y": 730,
+          "w": 856,
+          "h": 272,
+          "motion": "Pop",
+          "speed": 0.23,
+          "rotation": -6
+        },
+        {
+          "slot": "support",
+          "font": "Italic",
+          "size": 70,
+          "color": "#FFF9F3",
+          "x": 121,
+          "y": 1054,
+          "w": 834,
+          "h": 115,
+          "motion": "Rise",
+          "speed": 0.23
+        }
+      ],
+      "shade": 1,
+      "bg": "#ED0526",
+      "zoom": [
+        1,
+        1
+      ]
+    },
+    "clean": {}
+  },
+  "tags": [
+    "cinematic",
+    "storytelling",
+    "brand-film",
+    "motivational",
+    "ai-footage"
+  ],
+  "best_for": [
+    "cinematic shorts",
+    "brand films",
+    "AI-generated footage stories",
+    "motivational manifestos"
+  ],
+  "avoid_for": [
+    "meetings",
+    "fast list content"
+  ],
+  "legacy_ids": [
+    "red-editorial"
+  ],
+  "dna": "references/dna/cinematic-story-poster.md",
+  "dna_rules": "references/dna/cinematic-story-poster.json"
+}

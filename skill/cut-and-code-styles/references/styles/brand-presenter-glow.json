@@ -1,0 +1,199 @@
+{
+  "number": 3,
+  "id": "brand-presenter-glow",
+  "name": "Brand Presenter Glow",
+  "summary": "Bright walk-and-talk promos with layered serif words, photo mosaics and glowing stats",
+  "source": {
+    "file": "Reference Visual style..mp4",
+    "sha256": "b846e4cb47168e21f5669fbfff406c52aef0cf50bbf2f04fea149defde64cfee",
+    "width": 720,
+    "height": 1280,
+    "avg_frame_rate": "2997/100",
+    "duration": "46.246246"
+  },
+  "observed_frames": [
+    "0.6–2.9 mixed type and photo wall",
+    "7.5 pink horizontal streak",
+    "11.0 luminous percentage",
+    "15.6 change to garden",
+    "27.2–29.6 figure above the rail",
+    "35.4–36.5 contrasting serif words",
+    "44.6 clean room"
+  ],
+  "measurements": {
+    "detector": "REA Video, local, no VLM. Candidate boundaries include graphic changes. Audio measures use the mixed track. Tempo, voice and effects are estimates, null means unknown.",
+    "shots": 12,
+    "median_seconds": 3.436,
+    "starts_seconds": [
+      0.0,
+      0.767,
+      2.436,
+      6.106,
+      13.947,
+      14.648,
+      17.851,
+      24.491,
+      26.593,
+      33.734,
+      34.801,
+      41.441
+    ],
+    "mixed_dbfs": -16.7,
+    "peak_dbfs": -1.8,
+    "tempo_bpm": 136.0,
+    "voice_pct": 98.0,
+    "effect_candidates": [
+      [
+        28.22,
+        "click"
+      ]
+    ]
+  },
+  "adaptation": {
+    "story": "Start with a common belief. Reveal the surprising detail, contrast two ideas, and deliver a calm takeaway in a clean shot.",
+    "composition_light": "Retain soft warm interiors and natural greens. Alternate moving full-body and chest-up views with a quiet seated conclusion. Keep accents outside eye and hand paths.",
+    "typography": "Mix high-contrast light serif titles and compact sans phrases. Use aqua for terms and pink for one verified metric. A translucent offset duplicate can suggest a glow.",
+    "motion": "Move on gestures or location changes. Hold numbers still after a fast Pop. Alternate punch-ins with clean frames and use tiny captions between major headlines.",
+    "audio": "Voice stays continuous. Choose soft music with occasional emphasis on a data reveal. Keep the final phrase free of effects.",
+    "fallback_and_close": "Without numeric evidence, highlight an exact phrase. Without a location change, vary framing sparingly. Avoid invented percentages, platform icons and heavy cards."
+  },
+  "palette_approx": [
+    "#FE59CD",
+    "#60D8E1",
+    "#FFFDF5",
+    "#33253B"
+  ],
+  "sound_defaults": {
+    "music": true,
+    "effects": false
+  },
+  "layouts": {
+    "hook": {
+      "layers": [
+        {
+          "slot": "headline",
+          "font": "Serif",
+          "size": 130,
+          "color": "#FFFDF5",
+          "x": 84,
+          "y": 208,
+          "w": 912,
+          "h": 248,
+          "motion": "Fade",
+          "speed": 0.23,
+          "bold": false
+        },
+        {
+          "slot": "support",
+          "font": "Italic",
+          "size": 85,
+          "color": "#60D8E1",
+          "x": 105,
+          "y": 464,
+          "w": 870,
+          "h": 118,
+          "motion": "Rise",
+          "speed": 0.23
+        }
+      ],
+      "shade": 0.13,
+      "bg": "#18181D",
+      "zoom": [
+        1,
+        1.08
+      ]
+    },
+    "beat": {
+      "layers": [
+        {
+          "slot": "headline",
+          "font": "Italic",
+          "size": 83,
+          "color": "#FFFDF5",
+          "x": 100,
+          "y": 1220,
+          "w": 880,
+          "h": 133,
+          "motion": "Fade",
+          "speed": 0.23
+        },
+        {
+          "slot": "support",
+          "font": "Book",
+          "size": 55,
+          "color": "#FFFFFF",
+          "x": 110,
+          "y": 1350,
+          "w": 860,
+          "h": 90,
+          "motion": "Fade",
+          "speed": 0.23
+        }
+      ],
+      "shade": 0.12,
+      "bg": "#18181D",
+      "zoom": [
+        1,
+        1
+      ]
+    },
+    "card": {
+      "layers": [
+        {
+          "slot": "headline",
+          "font": "Strong",
+          "size": 185,
+          "color": "#FE59CD",
+          "x": 71,
+          "y": 235,
+          "w": 938,
+          "h": 230,
+          "motion": "Pop",
+          "speed": 0.23
+        },
+        {
+          "slot": "support",
+          "font": "Book",
+          "size": 58,
+          "color": "#FFFDF5",
+          "x": 94,
+          "y": 1260,
+          "w": 892,
+          "h": 99,
+          "motion": "Fade",
+          "speed": 0.23
+        }
+      ],
+      "shade": 0.23,
+      "bg": "#18181D",
+      "zoom": [
+        1,
+        1
+      ]
+    },
+    "clean": {}
+  },
+  "tags": [
+    "promo",
+    "real-estate",
+    "beauty",
+    "coaching",
+    "local-business"
+  ],
+  "best_for": [
+    "real estate",
+    "beauty/wellness",
+    "coaching",
+    "local service marketing",
+    "walk-and-talk promos"
+  ],
+  "avoid_for": [
+    "dark/gritty content",
+    "tech demos"
+  ],
+  "legacy_ids": [
+    "lifestyle-glow"
+  ],
+  "dna": "references/dna/brand-presenter-glow.md",
+  "dna_rules": "references/dna/brand-presenter-glow.json"
+}

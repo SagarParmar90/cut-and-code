@@ -1,0 +1,310 @@
+{
+  "number": 2,
+  "id": "podcast-quote-cards",
+  "name": "Podcast Quote Cards",
+  "summary": "Podcast and interview quotes on white space with 3D tweet cards and illustrated characters",
+  "source": {
+    "file": "Reference Visual style for interviews.mp4",
+    "sha256": "d9cf3fa52045e8eacf372a1963692d1d625f97dc9997cc8f928d69230aa191d2",
+    "width": 716,
+    "height": 1280,
+    "avg_frame_rate": "30/1",
+    "duration": "43.000000"
+  },
+  "observed_frames": [
+    "0.5 speaker in studio",
+    "1.6 red lattice",
+    "2.7–5.9 inset becomes connected dots",
+    "13.5 branching red lines",
+    "16.7–25.4 tilted post cards on black",
+    "35.1–42.6 quote, line, guest and star"
+  ],
+  "measurements": {
+    "detector": "REA Video, local, no VLM. Candidate boundaries include graphic changes. Audio measures use the mixed track. Tempo, voice and effects are estimates, null means unknown.",
+    "shots": 14,
+    "median_seconds": 2.349,
+    "starts_seconds": [
+      0.0,
+      0.4,
+      0.8,
+      2.567,
+      6.867,
+      16.1,
+      22.4,
+      25.767,
+      28.633,
+      29.367,
+      31.2,
+      32.933,
+      33.833,
+      38.633
+    ],
+    "mixed_dbfs": -16.1,
+    "peak_dbfs": -2.2,
+    "tempo_bpm": null,
+    "voice_pct": 51.0,
+    "effect_candidates": [
+      [
+        3.2,
+        "ding"
+      ],
+      [
+        4.4,
+        "whoosh"
+      ],
+      [
+        4.66,
+        "pop"
+      ],
+      [
+        5.18,
+        "pop"
+      ],
+      [
+        6.55,
+        "pop"
+      ],
+      [
+        15.95,
+        "whoosh"
+      ],
+      [
+        19.24,
+        "whoosh"
+      ],
+      [
+        24.2,
+        "ding"
+      ],
+      [
+        36.97,
+        "pop"
+      ],
+      [
+        42.5,
+        "pop"
+      ]
+    ]
+  },
+  "adaptation": {
+    "story": "Lead with the guest’s strongest complete clause. Isolate the claim, map the relationship, present supporting material, then return to the speaker for the qualification.",
+    "composition_light": "Keep the eyeline and microphone visible. Contrast a warm, low-key interview with near-white negative space and a single dark evidence break. Place portrait insets above the caption.",
+    "typography": "Use narrow red sans on cream, black secondary text, fine red connections and small nodes. Grow one word in the quote. Keep margins generous.",
+    "motion": "Compress the opening portrait into a card, let a line extend, then reveal its label. Hold longer on readable evidence. Translate perspective flips to a small rotation and Slide.",
+    "audio": "Preserve breaths and continuous room tone. Leave music off by default. A short tick can mark the node reveal. Avoid hits on each subtitle.",
+    "fallback_and_close": "If no real post exists, use a clearly attributed quote or a simple red diagram. Never simulate a post, endorsement or view count. Close on the guest or a red point."
+  },
+  "palette_approx": [
+    "#E82236",
+    "#19191D",
+    "#FFFCFA",
+    "#F9E4E7"
+  ],
+  "sound_defaults": {
+    "music": false,
+    "effects": true
+  },
+  "layouts": {
+    "hook": {
+      "layers": [
+        {
+          "kind": "box",
+          "color": "#E82236",
+          "x": 0,
+          "y": 1192,
+          "w": 1080,
+          "h": 362,
+          "motion": "Wipe",
+          "speed": 0.18,
+          "radius": 4,
+          "opacity": 0.88
+        },
+        {
+          "kind": "box",
+          "color": "#FFFCFA",
+          "x": 98,
+          "y": 1248,
+          "w": 10,
+          "h": 224,
+          "motion": "Wipe",
+          "speed": 0.18,
+          "radius": 4
+        },
+        {
+          "slot": "headline",
+          "font": "Strong",
+          "size": 95,
+          "color": "#FFFCFA",
+          "x": 143,
+          "y": 1240,
+          "w": 817,
+          "h": 128,
+          "motion": "Rise",
+          "speed": 0.23,
+          "align": "left",
+          "flat": true
+        },
+        {
+          "slot": "support",
+          "font": "Book",
+          "size": 56,
+          "color": "#FFFCFA",
+          "x": 147,
+          "y": 1382,
+          "w": 808,
+          "h": 88,
+          "motion": "Fade",
+          "speed": 0.23,
+          "align": "left",
+          "flat": true
+        }
+      ],
+      "shade": 0,
+      "bg": "#18181D",
+      "zoom": [
+        1,
+        1.03
+      ]
+    },
+    "beat": {
+      "layers": [
+        {
+          "kind": "box",
+          "color": "#FFFCFA",
+          "x": 86,
+          "y": 1180,
+          "w": 908,
+          "h": 325,
+          "motion": "Wipe",
+          "speed": 0.18,
+          "radius": 22,
+          "paper": true
+        },
+        {
+          "kind": "box",
+          "color": "#E82236",
+          "x": 128,
+          "y": 1234,
+          "w": 87,
+          "h": 10,
+          "motion": "Wipe",
+          "speed": 0.18,
+          "radius": 4
+        },
+        {
+          "slot": "headline",
+          "font": "Strong",
+          "size": 76,
+          "color": "#19191D",
+          "x": 124,
+          "y": 1268,
+          "w": 825,
+          "h": 111,
+          "motion": "Fade",
+          "speed": 0.23,
+          "align": "left",
+          "flat": true
+        },
+        {
+          "slot": "support",
+          "font": "Book",
+          "size": 48,
+          "color": "#E82236",
+          "x": 129,
+          "y": 1383,
+          "w": 816,
+          "h": 75,
+          "motion": "Rise",
+          "speed": 0.23,
+          "align": "left",
+          "flat": true
+        }
+      ],
+      "shade": 0,
+      "bg": "#18181D",
+      "zoom": [
+        1,
+        1
+      ]
+    },
+    "card": {
+      "layers": [
+        {
+          "kind": "box",
+          "color": "#E82236",
+          "x": 536,
+          "y": 246,
+          "w": 8,
+          "h": 473,
+          "motion": "Wipe",
+          "speed": 0.18,
+          "radius": 4
+        },
+        {
+          "kind": "circle",
+          "x": 518,
+          "y": 696,
+          "w": 44,
+          "h": 44,
+          "color": "#E82236",
+          "motion": "Pop"
+        },
+        {
+          "slot": "headline",
+          "font": "Book",
+          "size": 114,
+          "color": "#E82236",
+          "x": 86,
+          "y": 774,
+          "w": 908,
+          "h": 178,
+          "motion": "Wipe",
+          "speed": 0.23,
+          "flat": true
+        },
+        {
+          "slot": "support",
+          "font": "Book",
+          "size": 59,
+          "color": "#19191D",
+          "x": 104,
+          "y": 1000,
+          "w": 872,
+          "h": 101,
+          "motion": "Fade",
+          "speed": 0.23,
+          "flat": true
+        }
+      ],
+      "shade": 1,
+      "bg": "#FFFCFA",
+      "zoom": [
+        1,
+        1
+      ]
+    },
+    "clean": {}
+  },
+  "tags": [
+    "podcast",
+    "interview",
+    "quote",
+    "commentary",
+    "social-proof"
+  ],
+  "best_for": [
+    "podcast clips",
+    "interview quotes",
+    "commentary shorts",
+    "social-proof stories"
+  ],
+  "avoid_for": [
+    "long monologues without quotable lines",
+    "product demos"
+  ],
+  "legacy_ids": [
+    "interview-cards"
+  ],
+  "dna": "references/dna/podcast-quote-cards.md",
+  "dna_rules": "references/dna/podcast-quote-cards.json"
+}

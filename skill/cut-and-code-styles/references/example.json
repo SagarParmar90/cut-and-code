@@ -1,0 +1,17 @@
+{
+  "title":"Workflow in motion",
+  "music":true,"effects":true,"tail":6,
+  "shots":[
+    {"frames":[0,42],"name":"Hook","zoom":[1,1.08],
+     "layers":[
+       {"text":"One change","motion":"Still","y":132,"size":74},
+       {"text":"FASTER","font":"Poster","x":124,"y":1190,"w":832,"h":274,"color":"#f00523","motion":"Pop","delay":0.36,"rotation":-4}
+     ]},
+    {"frames":[45,96],"name":"Demonstration","zoom":[1.21,1.12],
+     "layers":[
+       {"text":"Here's how","arc":72,"x":160,"w":760,"y":102,"h":240,"reveal":0.45,"motion":"Still"},
+       {"kind":"box","x":156,"y":1210,"w":768,"h":182,"color":"#fffaf0","rotation":-4,"paper":true,"radius":4,"delay":0.66},
+       {"text":"CUT   /   SYNC   /   DESIGN","x":180,"y":1246,"w":720,"size":58,"color":"#171417","rotation":-4,"flat":true,"delay":0.66}
+     ]}
+  ]
+}

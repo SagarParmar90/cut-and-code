@@ -1,0 +1,113 @@
+{
+ "id": "creator-vlog-kinetic",
+ "legacy": [
+  "cobalt-collage"
+ ],
+ "best_for": [
+  "selfie/travel vlogs",
+  "day-in-the-life",
+  "inspirational essays",
+  "creator origin stories"
+ ],
+ "avoid_for": [
+  "corporate",
+  "calm interviews",
+  "screen demos"
+ ],
+ "pace": {
+  "visual_shot_s": [
+   0.8,
+   3.0
+  ],
+  "zoom_cycle": [
+   [
+    1,
+    1.1
+   ],
+   [
+    1.2,
+    1.05
+   ],
+   [
+    1.05,
+    1.18
+   ]
+  ]
+ },
+ "hook": {
+  "title": false
+ },
+ "captions": {
+  "mode": "accumulate",
+  "chunk_words": [
+   1,
+   2
+  ],
+  "case": "lower",
+  "font": "Book",
+  "size": 70,
+  "color": "#FFFFFF",
+  "x": 90,
+  "w": 900,
+  "y": 300,
+  "h": 110,
+  "align": "left",
+  "motion": "Rise",
+  "speed": 0.14,
+  "emphasis": {
+   "case": "lower",
+   "font": "Strong",
+   "size": 240,
+   "y": 620,
+   "color": "#0D2DDB",
+   "colors": [
+    "#0D2DDB",
+    "#F4E21B",
+    "#FFFFFF"
+   ],
+   "max_per_group": 1,
+   "rotation": -5,
+   "ratio": 0.18
+  }
+ },
+ "stack_y": [
+  300,
+  420,
+  1180,
+  1300
+ ],
+ "pixel_caption": {
+  "enabled": true,
+  "font": "Mono",
+  "size": 40,
+  "y": 1500
+ },
+ "accent": {
+  "font": "Italic",
+  "color": "#FFFFFF",
+  "size": 78,
+  "use": "connectives"
+ },
+ "cards": null,
+ "broll": {
+  "every_groups": 1,
+  "layout": "location_per_hero_noun",
+  "note": "Each hero noun gets its own location clip; subject stays in frame (matte). Collage chapter (tilted cards on near-black) for list nouns."
+ },
+ "sfx": {
+  "keyword": "whoosh",
+  "cut": "swish_on_beat",
+  "collage": "boom"
+ },
+ "music": true,
+ "effects": true,
+ "name": "Creator Vlog Kinetic",
+ "number": 1,
+ "tags": [
+  "vlog",
+  "travel",
+  "creator-story",
+  "inspirational",
+  "b-roll-heavy"
+ ]
+}

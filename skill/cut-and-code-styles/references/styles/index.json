@@ -1,0 +1,213 @@
+[
+  {
+    "number": 1,
+    "id": "creator-vlog-kinetic",
+    "name": "Creator Vlog Kinetic",
+    "summary": "Selfie/travel vlogs with giant cobalt keywords behind the subject and a floating-card collage",
+    "tags": [
+      "vlog",
+      "travel",
+      "creator-story",
+      "inspirational",
+      "b-roll-heavy"
+    ],
+    "best_for": [
+      "selfie/travel vlogs",
+      "day-in-the-life",
+      "inspirational essays",
+      "creator origin stories"
+    ],
+    "avoid_for": [
+      "corporate",
+      "calm interviews",
+      "screen demos"
+    ],
+    "legacy_ids": [
+      "cobalt-collage"
+    ]
+  },
+  {
+    "number": 2,
+    "id": "podcast-quote-cards",
+    "name": "Podcast Quote Cards",
+    "summary": "Podcast and interview quotes on white space with 3D tweet cards and illustrated characters",
+    "tags": [
+      "podcast",
+      "interview",
+      "quote",
+      "commentary",
+      "social-proof"
+    ],
+    "best_for": [
+      "podcast clips",
+      "interview quotes",
+      "commentary shorts",
+      "social-proof stories"
+    ],
+    "avoid_for": [
+      "long monologues without quotable lines",
+      "product demos"
+    ],
+    "legacy_ids": [
+      "interview-cards"
+    ]
+  },
+  {
+    "number": 3,
+    "id": "brand-presenter-glow",
+    "name": "Brand Presenter Glow",
+    "summary": "Bright walk-and-talk promos with layered serif words, photo mosaics and glowing stats",
+    "tags": [
+      "promo",
+      "real-estate",
+      "beauty",
+      "coaching",
+      "local-business"
+    ],
+    "best_for": [
+      "real estate",
+      "beauty/wellness",
+      "coaching",
+      "local service marketing",
+      "walk-and-talk promos"
+    ],
+    "avoid_for": [
+      "dark/gritty content",
+      "tech demos"
+    ],
+    "legacy_ids": [
+      "lifestyle-glow"
+    ]
+  },
+  {
+    "number": 4,
+    "id": "ai-tool-demo",
+    "name": "AI Tool Demo",
+    "summary": "Prompt-to-result software demos with blur-in captions, floating app windows and chapter colours",
+    "tags": [
+      "software-demo",
+      "ai-tool",
+      "saas",
+      "tutorial",
+      "screen-recording"
+    ],
+    "best_for": [
+      "AI/software demos",
+      "prompt-to-result",
+      "SaaS walkthroughs",
+      "voice-over-only tutorials"
+    ],
+    "avoid_for": [
+      "opinion talking heads",
+      "lifestyle"
+    ],
+    "legacy_ids": [
+      "product-pulse"
+    ]
+  },
+  {
+    "number": 5,
+    "id": "case-study-explainer",
+    "name": "Case Study Explainer",
+    "summary": "Long-form numbered case studies with presenter window, evidence cards and marker highlights",
+    "tags": [
+      "long-form",
+      "case-study",
+      "listicle",
+      "business",
+      "youtube"
+    ],
+    "best_for": [
+      "long-form case studies",
+      "numbered listicles",
+      "business/AI tool breakdowns",
+      "3-minute YouTube explainers"
+    ],
+    "avoid_for": [
+      "under-30s clips"
+    ],
+    "legacy_ids": [
+      "evidence-desk"
+    ]
+  },
+  {
+    "number": 6,
+    "id": "opinion-hot-take",
+    "name": "Opinion Hot Take",
+    "summary": "Talking-head opinions with violet type cards, serif keywords and A-vs-B diagrams",
+    "tags": [
+      "talking-head",
+      "opinion",
+      "personal-brand",
+      "explainer",
+      "hot-take"
+    ],
+    "best_for": [
+      "talking-head opinions",
+      "personal brand talks",
+      "creator-economy takes",
+      "A-vs-B arguments",
+      "educational explainers (45-120s)"
+    ],
+    "avoid_for": [
+      "silent screen demos",
+      "cinematic stories",
+      "long interviews"
+    ],
+    "legacy_ids": [
+      "violet-contrast"
+    ]
+  },
+  {
+    "number": 7,
+    "id": "cinematic-story-poster",
+    "name": "Cinematic Story Poster",
+    "summary": "Cinematic stories with curved red poster headlines, price tags and a hard red pivot",
+    "tags": [
+      "cinematic",
+      "storytelling",
+      "brand-film",
+      "motivational",
+      "ai-footage"
+    ],
+    "best_for": [
+      "cinematic shorts",
+      "brand films",
+      "AI-generated footage stories",
+      "motivational manifestos"
+    ],
+    "avoid_for": [
+      "meetings",
+      "fast list content"
+    ],
+    "legacy_ids": [
+      "red-editorial"
+    ]
+  },
+  {
+    "number": 8,
+    "id": "founder-journey-montage",
+    "name": "Founder Journey Montage",
+    "summary": "Founder/about-me journeys: giant tight sans hero words, archive montage, black-and-white minimalism",
+    "tags": [
+      "about-me",
+      "founder-story",
+      "portfolio",
+      "credibility",
+      "intro"
+    ],
+    "best_for": [
+      "about-me / founder story",
+      "portfolio & credibility reels",
+      "journey montages",
+      "intros"
+    ],
+    "avoid_for": [
+      "product demos",
+      "hook-first viral clips"
+    ],
+    "legacy_ids": [
+      "portfolio-story"
+    ]
+  }
+]

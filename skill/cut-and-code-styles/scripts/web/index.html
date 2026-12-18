@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cut & Code • Motion studio</title><style>/*STYLE*/</style></head>
+<body><header><div class="brand"><svg viewBox="0 0 36 36" width="32"><rect width="36" height="36" rx="9" fill="#d3fa43"/><path d="M6 24 14 11H20L12 24ZM16 24 24 11H30L22 24Z" fill="#101113"/></svg> Cut & Code</div>
+<div class="path">Studio <span>/</span> <strong id="title"></strong></div>
+<div class="grow"></div><button hidden id="sync">Review agent edits</button><small id="status"></small><button id="save">Save</button><button id="approve" class="cta">Approve & render</button></header>
+<main><aside id="left"><div class="pane"><div class="row"><b>Scenes</b><span class="grow"></span><small id="count"></small></div><div id="scenes"></div></div>
+<div class="pane"><div class="row"><b>Layers</b><span class="grow"></span><button id="up" title="Raise layer">↑</button><button id="down" title="Lower layer">↓</button></div><div id="layers"></div></div>
+<div class="pane"><b>Notes for agent</b><textarea id="note" placeholder="Describe a change for your agent"></textarea><small id="agentHint">Save, then ask your coding agent to read the scene notes.</small></div>
+<div class="pane row"><button id="download">↓ JSON</button><button id="import">Open JSON</button><input hidden type="file" accept=".json" id="jsonfile"></div>
+</aside>
+<section id="stage"><nav><button id="undo" title="Undo (⌘Z)">↺</button><button id="redo" title="Redo (⌘⇧Z)">↻</button><i></i><button id="addText">T <span>Text</span></button><button id="addBox">□ <span>Shape</span></button><button id="addGraphic">✧ <span>Graphic</span></button><button hidden id="image">▧ <span>Image</span></button><input hidden type="file" id="imageFile" accept="image/png,image/jpeg"><button id="split" title="Split the active scene at the playhead">/ <span>Split</span></button><div class="grow"></div><button id="minus">−</button><button id="zoom" title="Fit boards">Fit</button><button id="plus">+</button></nav>
+<div id="viewport"><div id="boards"></div></div>
+<div class="transport"><button id="home" title="Start">|◀</button><button id="play" aria-label="Play">▶</button><span id="clock"></span><input id="scrub" type="range" min="0" step=".001" value="0"><span id="length"></span><button id="focus" title="Focus active scene">⛶</button></div>
+<div class="timeline"><div id="strip"></div></div>
+<footer>Double-click text to edit &nbsp; · &nbsp; Drag empty space to pan &nbsp; · &nbsp; Space to play</footer></section>
+<aside id="right"><div id="props"></div></aside></main>
+<div id="toast" hidden></div>
+<dialog id="confirm"><div class="row"><b id="modalTitle">Approve this cut?</b><div class="grow"></div><button id="close">✕</button></div><p id="summary"></p><select id="res"><option value="1080">1080 × 1920 &nbsp; / &nbsp; 24 fps</option><option value="540">540 × 960 &nbsp; / &nbsp; 24 fps</option></select><progress hidden id="progress" value="0" max="1"></progress><p id="detail"></p><button class="cta" id="export">Approve & render</button><a hidden id="out" download="Cut-and-Code.mp4">Download reel ↓</a></dialog>
+<video id="media" preload="auto" playsinline hidden></video>
+<script>const DEMO=/*DEMO*/;
+/*APP*/</script></body></html>

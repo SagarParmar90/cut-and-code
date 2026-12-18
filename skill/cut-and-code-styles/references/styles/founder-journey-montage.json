@@ -1,0 +1,281 @@
+{
+  "number": 8,
+  "id": "founder-journey-montage",
+  "name": "Founder Journey Montage",
+  "summary": "Founder/about-me journeys: giant tight sans hero words, archive montage, black-and-white minimalism",
+  "source": {
+    "file": "Video-99282.mp4",
+    "sha256": "c79f8debdf512ccb4abe7b6bb29b5c36597f96983178ba71689d740226d60480",
+    "width": 720,
+    "height": 1280,
+    "avg_frame_rate": "30/1",
+    "duration": "68.933333"
+  },
+  "observed_frames": [
+    "0.9 name beside portrait",
+    "4.3–6.0 speaker with scaled type",
+    "7.8–11.2 childhood photos",
+    "18.1–30.2 work montage",
+    "38.8–44.0 inset and logo strip",
+    "49.2 single conjunction",
+    "52.6–68.1 montage and return"
+  ],
+  "measurements": {
+    "detector": "REA Video, local, no VLM. Candidate boundaries include graphic changes. Audio measures use the mixed track. Tempo, voice and effects are estimates, null means unknown.",
+    "shots": 42,
+    "median_seconds": 1.4,
+    "starts_seconds": [
+      0.0,
+      2.6,
+      3.533,
+      6.433,
+      8.033,
+      9.4,
+      10.833,
+      11.933,
+      12.867,
+      13.7,
+      14.5,
+      16.067,
+      17.1,
+      18.3,
+      19.967,
+      23.1,
+      24.467,
+      25.533,
+      26.5,
+      27.967,
+      29.033,
+      30.233,
+      33.7,
+      35.3,
+      35.933,
+      37.833,
+      38.7,
+      41.6,
+      44.067,
+      46.267,
+      50.2,
+      52.367,
+      53.8,
+      54.567,
+      55.733,
+      56.867,
+      58.733,
+      60.233,
+      61.233,
+      62.167,
+      63.633,
+      64.733
+    ],
+    "mixed_dbfs": -17.4,
+    "peak_dbfs": -0.3,
+    "tempo_bpm": 112.0,
+    "voice_pct": 78.0,
+    "effect_candidates": [
+      [
+        0.5,
+        "hit"
+      ],
+      [
+        5.6,
+        "whoosh"
+      ],
+      [
+        15.31,
+        "ding"
+      ],
+      [
+        23.95,
+        "ding"
+      ],
+      [
+        40.56,
+        "pop"
+      ],
+      [
+        67.43,
+        "whoosh"
+      ]
+    ]
+  },
+  "adaptation": {
+    "story": "Introduce the person, show a formative moment, build through work and doubt, then return to the present with a clear self-description.",
+    "composition_light": "The tall source contains a centered horizontal picture with black bars. Recompose that active picture in portrait. Use a white page and an asymmetrical photo crop, then alternate with full-bleed memories.",
+    "typography": "Use tight black grotesque type on white and white type on footage. Change scale within a phrase, align to a photo edge and let a single large word carry the point.",
+    "motion": "Alternate quick documentary cuts with still white pages. A single short connector can interrupt the montage. Allow the closing introduction to settle.",
+    "audio": "Keep narration continuous through cutaways. Use a gentle bed if space permits and ease off for the closing voice. Avoid canned accent bursts.",
+    "fallback_and_close": "Use only supplied personal material or frames from the take. Never substitute a stranger’s story or client list. End on the present speaker."
+  },
+  "palette_approx": [
+    "#161616",
+    "#FFFEFC",
+    "#FFFFFF",
+    "#E2E2E0"
+  ],
+  "sound_defaults": {
+    "music": true,
+    "effects": false
+  },
+  "layouts": {
+    "hook": {
+      "layers": [
+        {
+          "kind": "box",
+          "color": "#FFFFFF",
+          "x": 0,
+          "y": 1128,
+          "w": 1080,
+          "h": 792,
+          "motion": "Wipe",
+          "speed": 0.18,
+          "radius": 0
+        },
+        {
+          "slot": "support",
+          "font": "Book",
+          "size": 56,
+          "color": "#161616",
+          "x": 94,
+          "y": 1190,
+          "w": 894,
+          "h": 107,
+          "motion": "Fade",
+          "speed": 0.23,
+          "flat": true,
+          "align": "left"
+        },
+        {
+          "slot": "headline",
+          "font": "Strong",
+          "size": 138,
+          "color": "#161616",
+          "x": 88,
+          "y": 1295,
+          "w": 900,
+          "h": 200,
+          "motion": "Slide",
+          "speed": 0.23,
+          "flat": true,
+          "align": "left",
+          "track": -3
+        }
+      ],
+      "shade": 0,
+      "bg": "#18181D",
+      "zoom": [
+        1,
+        1
+      ]
+    },
+    "beat": {
+      "layers": [
+        {
+          "slot": "support",
+          "font": "Book",
+          "size": 59,
+          "color": "#FFFFFF",
+          "x": 108,
+          "y": 1150,
+          "w": 864,
+          "h": 105,
+          "motion": "Fade",
+          "speed": 0.23,
+          "align": "left"
+        },
+        {
+          "slot": "headline",
+          "font": "Strong",
+          "size": 151,
+          "color": "#FFFFFF",
+          "x": 99,
+          "y": 1252,
+          "w": 882,
+          "h": 206,
+          "motion": "Rise",
+          "speed": 0.23,
+          "align": "left",
+          "track": -3
+        }
+      ],
+      "shade": 0.2,
+      "bg": "#18181D",
+      "zoom": [
+        1,
+        1
+      ]
+    },
+    "card": {
+      "layers": [
+        {
+          "slot": "headline",
+          "font": "Strong",
+          "size": 128,
+          "color": "#161616",
+          "x": 94,
+          "y": 759,
+          "w": 892,
+          "h": 224,
+          "motion": "Rise",
+          "speed": 0.23,
+          "flat": true,
+          "align": "left"
+        },
+        {
+          "kind": "box",
+          "color": "#161616",
+          "x": 98,
+          "y": 1030,
+          "w": 220,
+          "h": 10,
+          "motion": "Wipe",
+          "speed": 0.18,
+          "radius": 4
+        },
+        {
+          "slot": "support",
+          "font": "Book",
+          "size": 60,
+          "color": "#161616",
+          "x": 98,
+          "y": 1090,
+          "w": 884,
+          "h": 100,
+          "motion": "Fade",
+          "speed": 0.23,
+          "flat": true,
+          "align": "left"
+        }
+      ],
+      "shade": 1,
+      "bg": "#FFFFFF",
+      "zoom": [
+        1,
+        1
+      ]
+    },
+    "clean": {}
+  },
+  "tags": [
+    "about-me",
+    "founder-story",
+    "portfolio",
+    "credibility",
+    "intro"
+  ],
+  "best_for": [
+    "about-me / founder story",
+    "portfolio & credibility reels",
+    "journey montages",
+    "intros"
+  ],
+  "avoid_for": [
+    "product demos",
+    "hook-first viral clips"
+  ],
+  "legacy_ids": [
+    "portfolio-story"
+  ],
+  "dna": "references/dna/founder-journey-montage.md",
+  "dna_rules": "references/dna/founder-journey-montage.json"
+}

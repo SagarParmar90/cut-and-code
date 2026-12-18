@@ -1,0 +1,127 @@
+{
+ "id": "opinion-hot-take",
+ "legacy": [
+  "violet-contrast"
+ ],
+ "best_for": [
+  "talking-head opinions",
+  "personal brand talks",
+  "creator-economy takes",
+  "A-vs-B arguments",
+  "educational explainers (45-120s)"
+ ],
+ "avoid_for": [
+  "silent screen demos",
+  "cinematic stories",
+  "long interviews"
+ ],
+ "pace": {
+  "visual_shot_s": [
+   1.6,
+   4.0
+  ],
+  "zoom_cycle": [
+   [
+    1,
+    1.06
+   ],
+   [
+    1.12,
+    1.04
+   ],
+   [
+    1,
+    1.1
+   ],
+   [
+    1.16,
+    1.1
+   ]
+  ]
+ },
+ "hook": {
+  "title": true,
+  "font": "Strong",
+  "size": 124,
+  "color": "#FFFFFF",
+  "y": 230,
+  "h": 150,
+  "case": "upper",
+  "dur_s": 2.0,
+  "words": 2
+ },
+ "captions": {
+  "mode": "replace",
+  "chunk_words": [
+   1,
+   3
+  ],
+  "case": "sentence",
+  "font": "Strong",
+  "size": 84,
+  "color": "#FFFFFF",
+  "x": 90,
+  "w": 900,
+  "y": 1230,
+  "h": 140,
+  "align": "center",
+  "motion": "Pop",
+  "speed": 0.13,
+  "emphasis": {
+   "case": "upper",
+   "font": "Strong",
+   "size": 150,
+   "y": 360,
+   "color": "#FFFFFF",
+   "max_per_group": 1,
+   "ratio": 0.12
+  }
+ },
+ "accent": {
+  "font": "Italic",
+  "color": "#C9B6FF",
+  "size": 118,
+  "use": "keyword_on_cards"
+ },
+ "cards": {
+  "every_groups": 3,
+  "max_words": 4,
+  "bg": "#5A2AE0",
+  "bg_alt": "#160F34",
+  "shade": 1,
+  "font": "Strong",
+  "size": 150,
+  "color": "#FFFFFF",
+  "x": 90,
+  "w": 900,
+  "y": 720,
+  "h": 360,
+  "align": "center",
+  "motion": "Pop",
+  "speed": 0.16,
+  "accent_second_line": true,
+  "pad_before_s": 0.08
+ },
+ "broll": {
+  "every_cards": 3,
+  "layout": "card_right",
+  "note": "Rounded video card on the right 35% (x 600-1000), text on the left; enters on the noun, hard-cut exit."
+ },
+ "sfx": {
+  "cut_to_card": "whoosh",
+  "keyword": "pop",
+  "number": "ding",
+  "pivot": "silence_0.4s"
+ },
+ "music": true,
+ "effects": true,
+ "name": "Opinion Hot Take",
+ "number": 6,
+ "tags": [
+  "talking-head",
+  "opinion",
+  "personal-brand",
+  "explainer",
+  "hot-take"
+ ]
+}

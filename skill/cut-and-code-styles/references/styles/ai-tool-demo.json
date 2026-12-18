@@ -1,0 +1,271 @@
+{
+  "number": 4,
+  "id": "ai-tool-demo",
+  "name": "AI Tool Demo",
+  "summary": "Prompt-to-result software demos with blur-in captions, floating app windows and chapter colours",
+  "source": {
+    "file": "Video-2812.mp4",
+    "sha256": "9f656016b9060c195c3e0849bf41cc173ab2e9ebee48a48aa48d05774c3799b5",
+    "width": 1280,
+    "height": 720,
+    "avg_frame_rate": "30/1",
+    "duration": "36.566667"
+  },
+  "observed_frames": [
+    "0.4–1.3 blue field and single sentence",
+    "3.9–4.8 framed light beam",
+    "5.7 pixel wipe",
+    "9.2 tool cluster",
+    "14.4–20.5 interface and calendar",
+    "26.6–31.0 layered windows",
+    "32.8 dark input close"
+  ],
+  "measurements": {
+    "detector": "REA Video, local, no VLM. Candidate boundaries include graphic changes. Audio measures use the mixed track. Tempo, voice and effects are estimates, null means unknown.",
+    "shots": 12,
+    "median_seconds": 2.65,
+    "starts_seconds": [
+      0.0,
+      1.867,
+      2.767,
+      5.767,
+      11.433,
+      13.733,
+      16.767,
+      18.333,
+      25.1,
+      26.5,
+      28.133,
+      31.4
+    ],
+    "mixed_dbfs": -16.6,
+    "peak_dbfs": -1.0,
+    "tempo_bpm": 132.0,
+    "voice_pct": 56.0,
+    "effect_candidates": [
+      [
+        1.59,
+        "ding"
+      ],
+      [
+        9.55,
+        "ding"
+      ],
+      [
+        21.26,
+        "pop"
+      ],
+      [
+        33.77,
+        "ding"
+      ],
+      [
+        36.26,
+        "ding"
+      ],
+      [
+        36.37,
+        "pop"
+      ]
+    ]
+  },
+  "adaptation": {
+    "story": "State one friction point, remove an assumed obstacle, show the actual action, pause on the result, then give the next action if present.",
+    "composition_light": "Alternate a midnight field with warm off-white panels. Let a real screen crop dominate the middle, then zoom to the action. Preserve screen proportions and stack windows vertically.",
+    "typography": "Use compact medium-weight sans, one bold verb and blue focus marks. Place a peach highlight behind the active control. Leave enough air to read cursor changes.",
+    "motion": "Build with a fast Fade, a short Wipe and a held UI detail. Replace the sampled pixel dissolve with staggered boxes. Step from overview to detail to clean outcome.",
+    "audio": "Use restrained percussive ticks at changes of state. Drop the bed for a question, then restore it for the demonstration when separate mixing is available.",
+    "fallback_and_close": "If the take lacks UI, use labeled concept cards or real frames from the take. Never invent an app result. End with the demonstrated outcome, not a fabricated message."
+  },
+  "palette_approx": [
+    "#1E62F5",
+    "#101420",
+    "#F7F4ED",
+    "#FFB392"
+  ],
+  "sound_defaults": {
+    "music": false,
+    "effects": true
+  },
+  "layouts": {
+    "hook": {
+      "layers": [
+        {
+          "kind": "box",
+          "color": "#101420",
+          "x": 81,
+          "y": 1164,
+          "w": 918,
+          "h": 334,
+          "motion": "Wipe",
+          "speed": 0.18,
+          "radius": 35,
+          "opacity": 0.94
+        },
+        {
+          "kind": "box",
+          "color": "#1E62F5",
+          "x": 122,
+          "y": 1205,
+          "w": 165,
+          "h": 11,
+          "motion": "Wipe",
+          "speed": 0.18,
+          "radius": 4
+        },
+        {
+          "slot": "headline",
+          "font": "Strong",
+          "size": 85,
+          "color": "#FFFFFF",
+          "x": 118,
+          "y": 1250,
+          "w": 844,
+          "h": 103,
+          "motion": "Wipe",
+          "speed": 0.23,
+          "flat": true
+        },
+        {
+          "slot": "support",
+          "font": "Book",
+          "size": 53,
+          "color": "#FFB392",
+          "x": 118,
+          "y": 1372,
+          "w": 844,
+          "h": 72,
+          "motion": "Fade",
+          "speed": 0.23,
+          "flat": true
+        }
+      ],
+      "shade": 0,
+      "bg": "#18181D",
+      "zoom": [
+        1,
+        1
+      ]
+    },
+    "beat": {
+      "layers": [
+        {
+          "kind": "box",
+          "color": "#F7F4ED",
+          "x": 107,
+          "y": 1221,
+          "w": 866,
+          "h": 254,
+          "motion": "Wipe",
+          "speed": 0.18,
+          "radius": 32,
+          "paper": true
+        },
+        {
+          "slot": "headline",
+          "font": "Strong",
+          "size": 68,
+          "color": "#101420",
+          "x": 142,
+          "y": 1250,
+          "w": 796,
+          "h": 89,
+          "motion": "Slide",
+          "speed": 0.23,
+          "flat": true
+        },
+        {
+          "slot": "support",
+          "font": "Book",
+          "size": 48,
+          "color": "#1E62F5",
+          "x": 150,
+          "y": 1360,
+          "w": 780,
+          "h": 72,
+          "motion": "Fade",
+          "speed": 0.23,
+          "flat": true
+        }
+      ],
+      "shade": 0,
+      "bg": "#18181D",
+      "zoom": [
+        1,
+        1
+      ]
+    },
+    "card": {
+      "layers": [
+        {
+          "slot": "headline",
+          "font": "Strong",
+          "size": 128,
+          "color": "#FFFFFF",
+          "x": 94,
+          "y": 759,
+          "w": 892,
+          "h": 224,
+          "motion": "Rise",
+          "speed": 0.23,
+          "flat": true,
+          "align": "center"
+        },
+        {
+          "kind": "box",
+          "color": "#FFB392",
+          "x": 430,
+          "y": 1030,
+          "w": 220,
+          "h": 10,
+          "motion": "Wipe",
+          "speed": 0.18,
+          "radius": 4
+        },
+        {
+          "slot": "support",
+          "font": "Book",
+          "size": 60,
+          "color": "#FFFFFF",
+          "x": 98,
+          "y": 1090,
+          "w": 884,
+          "h": 100,
+          "motion": "Fade",
+          "speed": 0.23,
+          "flat": true,
+          "align": "center"
+        }
+      ],
+      "shade": 1,
+      "bg": "#1E62F5",
+      "zoom": [
+        1,
+        1
+      ]
+    },
+    "clean": {}
+  },
+  "tags": [
+    "software-demo",
+    "ai-tool",
+    "saas",
+    "tutorial",
+    "screen-recording"
+  ],
+  "best_for": [
+    "AI/software demos",
+    "prompt-to-result",
+    "SaaS walkthroughs",
+    "voice-over-only tutorials"
+  ],
+  "avoid_for": [
+    "opinion talking heads",
+    "lifestyle"
+  ],
+  "legacy_ids": [
+    "product-pulse"
+  ],
+  "dna": "references/dna/ai-tool-demo.md",
+  "dna_rules": "references/dna/ai-tool-demo.json"
+}

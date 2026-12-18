@@ -1,0 +1,279 @@
+{
+  "number": 6,
+  "id": "opinion-hot-take",
+  "name": "Opinion Hot Take",
+  "summary": "Talking-head opinions with violet type cards, serif keywords and A-vs-B diagrams",
+  "source": {
+    "file": "Video-86815.mp4",
+    "sha256": "e52828daf02cf8cee3269a2b8805154dbe390746e68d452f666a80f29cd093be",
+    "width": 1276,
+    "height": 718,
+    "avg_frame_rate": "30/1",
+    "duration": "92.933333"
+  },
+  "observed_frames": [
+    "1.1 bold title with presenter",
+    "3.3 violet phrase",
+    "16.6–18.8 type beside portrait",
+    "29.9–34.3 people grid and comparison",
+    "47.6 monochrome insert",
+    "58.7–63.1 circles converge",
+    "80.8–87.5 prompt and comparison"
+  ],
+  "measurements": {
+    "detector": "REA Video, local, no VLM. Candidate boundaries include graphic changes. Audio measures use the mixed track. Tempo, voice and effects are estimates, null means unknown.",
+    "shots": 43,
+    "median_seconds": 1.867,
+    "starts_seconds": [
+      0.0,
+      2.267,
+      3.9,
+      4.767,
+      8.467,
+      12.6,
+      14.267,
+      14.867,
+      15.733,
+      16.167,
+      16.8,
+      17.4,
+      19.667,
+      21.967,
+      27.2,
+      27.733,
+      30.0,
+      31.667,
+      35.767,
+      38.567,
+      39.467,
+      40.3,
+      40.967,
+      41.667,
+      43.9,
+      45.5,
+      47.5,
+      49.367,
+      52.0,
+      56.8,
+      63.8,
+      67.167,
+      69.533,
+      71.567,
+      73.167,
+      77.033,
+      79.533,
+      80.433,
+      81.367,
+      82.2,
+      83.5,
+      85.3,
+      88.267
+    ],
+    "mixed_dbfs": -17.1,
+    "peak_dbfs": -0.4,
+    "tempo_bpm": 157.0,
+    "voice_pct": 89.0,
+    "effect_candidates": [
+      [
+        2.32,
+        "ding"
+      ],
+      [
+        8.42,
+        "whoosh"
+      ],
+      [
+        8.94,
+        "whoosh"
+      ],
+      [
+        33.89,
+        "whoosh"
+      ],
+      [
+        43.93,
+        "whoosh"
+      ],
+      [
+        51.69,
+        "whoosh"
+      ],
+      [
+        52.06,
+        "ding"
+      ],
+      [
+        80.47,
+        "pop"
+      ]
+    ]
+  },
+  "adaptation": {
+    "story": "Lead with a position, interrupt it with the counterpoint, explain the difference, and end with a question that follows from the argument.",
+    "composition_light": "Keep the presenter centered in natural room light. Cut to saturated violet and deep navy chapters. In vertical format use top and bottom comparison zones instead of tiny side columns.",
+    "typography": "Use emphatic white bold sans for pivots and small italic emphasis for the key term. Show two opposing labels in rounded lozenges or circles. Keep secondary text lilac.",
+    "motion": "Use clean cuts on conjunctions, short staggered label entrances, then a pause on the decisive term. Return to live footage between diagrams.",
+    "audio": "Preserve the cadence of the speaker. A subtle pulse can underline contrast. Keep the pause before the conclusion audible.",
+    "fallback_and_close": "When no insert is available, build a word pair from the speaker’s argument. Do not invent profiles, audience sizes or quotes. End on a clean presenter beat."
+  },
+  "palette_approx": [
+    "#6529DC",
+    "#160F34",
+    "#FFFDFD",
+    "#C9B6FF"
+  ],
+  "sound_defaults": {
+    "music": true,
+    "effects": false
+  },
+  "layouts": {
+    "hook": {
+      "layers": [
+        {
+          "slot": "headline",
+          "font": "Strong",
+          "size": 132,
+          "color": "#FFFFFF",
+          "x": 87,
+          "y": 185,
+          "w": 906,
+          "h": 205,
+          "motion": "Pop",
+          "speed": 0.23
+        },
+        {
+          "slot": "support",
+          "font": "Italic",
+          "size": 89,
+          "color": "#C9B6FF",
+          "x": 96,
+          "y": 1222,
+          "w": 888,
+          "h": 134,
+          "motion": "Rise",
+          "speed": 0.23
+        }
+      ],
+      "shade": 0.17,
+      "bg": "#160F34",
+      "zoom": [
+        1,
+        1.045
+      ]
+    },
+    "beat": {
+      "layers": [
+        {
+          "kind": "box",
+          "color": "#160F34",
+          "x": 120,
+          "y": 1250,
+          "w": 840,
+          "h": 152,
+          "motion": "Wipe",
+          "speed": 0.18,
+          "radius": 76,
+          "opacity": 0.9
+        },
+        {
+          "slot": "headline",
+          "font": "Strong",
+          "size": 74,
+          "color": "#FFFFFF",
+          "x": 144,
+          "y": 1264,
+          "w": 792,
+          "h": 124,
+          "motion": "Pop",
+          "speed": 0.23
+        },
+        {
+          "slot": "support",
+          "font": "Italic",
+          "size": 61,
+          "color": "#C9B6FF",
+          "x": 136,
+          "y": 1410,
+          "w": 808,
+          "h": 96,
+          "motion": "Fade",
+          "speed": 0.23
+        }
+      ],
+      "shade": 0,
+      "bg": "#18181D",
+      "zoom": [
+        1,
+        1
+      ]
+    },
+    "card": {
+      "layers": [
+        {
+          "kind": "circle",
+          "x": 245,
+          "y": 555,
+          "w": 590,
+          "h": 590,
+          "color": "#6529DC",
+          "motion": "Pop"
+        },
+        {
+          "slot": "headline",
+          "font": "Strong",
+          "size": 95,
+          "color": "#FFFDFD",
+          "x": 140,
+          "y": 750,
+          "w": 800,
+          "h": 175,
+          "motion": "Rise",
+          "speed": 0.23
+        },
+        {
+          "slot": "support",
+          "font": "Italic",
+          "size": 66,
+          "color": "#C9B6FF",
+          "x": 98,
+          "y": 1170,
+          "w": 884,
+          "h": 108,
+          "motion": "Fade",
+          "speed": 0.23
+        }
+      ],
+      "shade": 1,
+      "bg": "#160F34",
+      "zoom": [
+        1,
+        1
+      ]
+    },
+    "clean": {}
+  },
+  "tags": [
+    "talking-head",
+    "opinion",
+    "personal-brand",
+    "explainer",
+    "hot-take"
+  ],
+  "best_for": [
+    "talking-head opinions",
+    "personal brand talks",
+    "creator-economy takes",
+    "A-vs-B arguments",
+    "educational explainers (45-120s)"
+  ],
+  "avoid_for": [
+    "silent screen demos",
+    "cinematic stories",
+    "long interviews"
+  ],
+  "legacy_ids": [
+    "violet-contrast"
+  ],
+  "dna": "references/dna/opinion-hot-take.md",
+  "dna_rules": "references/dna/opinion-hot-take.json"
+}

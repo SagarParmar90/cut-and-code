@@ -1,0 +1,8 @@
+interface:
+  display_name: "Cut & Code · 8 Styles"
+  short_description: "Choose a built-in look for your raw video"
+  default_prompt: "Use $cut-and-code-styles to show me the eight built-in styles and edit my raw video in the one I select."
+  icon_small: "./assets/icon.svg"
+  icon_large: "./assets/icon.svg"
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,259 @@
+{
+  "number": 1,
+  "id": "creator-vlog-kinetic",
+  "name": "Creator Vlog Kinetic",
+  "summary": "Selfie/travel vlogs with giant cobalt keywords behind the subject and a floating-card collage",
+  "source": {
+    "file": "Reference Visual style Creatives .mp4",
+    "sha256": "1f69fa6ba3c0e7ab96df74035325109a10a37899079219e43b3e0c04cf5c8d4f",
+    "width": 1276,
+    "height": 718,
+    "avg_frame_rate": "25/1",
+    "duration": "50.480000"
+  },
+  "observed_frames": [
+    "0.6 italic word beside face",
+    "6.6 two-tone type behind walking silhouette",
+    "17.5–19.9 angled montage on black",
+    "31.9 yellow outline and noun",
+    "40.3 cobalt word behind walker",
+    "48.8–50 circled prompt"
+  ],
+  "measurements": {
+    "detector": "REA Video, local, no VLM. Candidate boundaries include graphic changes. Audio measures use the mixed track. Tempo, voice and effects are estimates, null means unknown.",
+    "shots": 34,
+    "median_seconds": 1.4,
+    "starts_seconds": [
+      0.0,
+      3.12,
+      3.96,
+      4.4,
+      5.12,
+      6.12,
+      7.2,
+      9.12,
+      10.84,
+      12.36,
+      13.48,
+      15.12,
+      16.72,
+      20.36,
+      22.16,
+      24.04,
+      24.64,
+      25.0,
+      26.4,
+      27.16,
+      29.64,
+      31.04,
+      33.12,
+      34.2,
+      35.0,
+      36.68,
+      37.68,
+      39.04,
+      41.44,
+      42.72,
+      43.6,
+      45.2,
+      46.64,
+      47.96
+    ],
+    "mixed_dbfs": -17.5,
+    "peak_dbfs": -0.7,
+    "tempo_bpm": 123.0,
+    "voice_pct": 92.0,
+    "effect_candidates": [
+      [
+        6.2,
+        "ding"
+      ],
+      [
+        29.7,
+        "ding"
+      ],
+      [
+        43.69,
+        "pop"
+      ]
+    ]
+  },
+  "adaptation": {
+    "story": "Open on a first-person question. Cut to a physical example, widen to a cluster of possibilities, then return to the speaker with one personal point.",
+    "composition_light": "Preserve backlight, handheld perspective and warm skies. Alternate wide action and close reaction. Move wide-screen side type to the top and bottom thirds. Preserve direction of travel.",
+    "typography": "Pair oversized rounded bold sans nouns with small italic connectors. Use lemon over shadow, cobalt over pale sky. Let one irregular underline or tilted image interrupt the grid.",
+    "motion": "Build one word at a time in short bursts, then let the view breathe. Cut on a turn or hand movement. A quick stack of two or three supplied photos can replace a whip transition.",
+    "audio": "Keep speech in front of a light rhythmic bed. Accent the first collage entrance and the last keyword. Skip extra hits over noisy location sound.",
+    "fallback_and_close": "Use an inset freeze from this take if no photos exist. Only tuck letters behind the speaker with a clean matte. End on the original question answered in the speaker’s words."
+  },
+  "palette_approx": [
+    "#1724C4",
+    "#FFF238",
+    "#FFFEF8",
+    "#11152A"
+  ],
+  "sound_defaults": {
+    "music": true,
+    "effects": true
+  },
+  "layouts": {
+    "hook": {
+      "layers": [
+        {
+          "slot": "headline",
+          "font": "Strong",
+          "size": 163,
+          "color": "#FFF238",
+          "x": 82,
+          "y": 240,
+          "w": 920,
+          "h": 235,
+          "motion": "Pop",
+          "speed": 0.23,
+          "rotation": -5,
+          "ease": "Spring"
+        },
+        {
+          "slot": "support",
+          "font": "Italic",
+          "size": 78,
+          "color": "#FFFEF8",
+          "x": 102,
+          "y": 465,
+          "w": 846,
+          "h": 115,
+          "motion": "Slide",
+          "speed": 0.23,
+          "rotation": -4
+        }
+      ],
+      "shade": 0.12,
+      "bg": "#18181D",
+      "zoom": [
+        1,
+        1.055
+      ]
+    },
+    "beat": {
+      "layers": [
+        {
+          "kind": "box",
+          "color": "#FFF238",
+          "x": 116,
+          "y": 1404,
+          "w": 572,
+          "h": 19,
+          "motion": "Wipe",
+          "speed": 0.18,
+          "radius": 4,
+          "rotation": -3
+        },
+        {
+          "slot": "headline",
+          "font": "Strong",
+          "size": 113,
+          "color": "#FFFEF8",
+          "x": 100,
+          "y": 1190,
+          "w": 880,
+          "h": 186,
+          "motion": "Slide",
+          "speed": 0.23,
+          "align": "left"
+        },
+        {
+          "slot": "support",
+          "font": "Italic",
+          "size": 68,
+          "color": "#FFF238",
+          "x": 114,
+          "y": 1432,
+          "w": 850,
+          "h": 99,
+          "motion": "Rise",
+          "speed": 0.23,
+          "align": "left"
+        }
+      ],
+      "shade": 0,
+      "bg": "#18181D",
+      "zoom": [
+        1,
+        1
+      ]
+    },
+    "card": {
+      "layers": [
+        {
+          "slot": "headline",
+          "font": "Italic",
+          "size": 128,
+          "color": "#FFF238",
+          "x": 94,
+          "y": 759,
+          "w": 892,
+          "h": 224,
+          "motion": "Rise",
+          "speed": 0.23,
+          "flat": true,
+          "align": "center"
+        },
+        {
+          "kind": "box",
+          "color": "#FFFEF8",
+          "x": 430,
+          "y": 1030,
+          "w": 220,
+          "h": 10,
+          "motion": "Wipe",
+          "speed": 0.18,
+          "radius": 4
+        },
+        {
+          "slot": "support",
+          "font": "Book",
+          "size": 60,
+          "color": "#FFF238",
+          "x": 98,
+          "y": 1090,
+          "w": 884,
+          "h": 100,
+          "motion": "Fade",
+          "speed": 0.23,
+          "flat": true,
+          "align": "center"
+        }
+      ],
+      "shade": 1,
+      "bg": "#1724C4",
+      "zoom": [
+        1,
+        1
+      ]
+    },
+    "clean": {}
+  },
+  "tags": [
+    "vlog",
+    "travel",
+    "creator-story",
+    "inspirational",
+    "b-roll-heavy"
+  ],
+  "best_for": [
+    "selfie/travel vlogs",
+    "day-in-the-life",
+    "inspirational essays",
+    "creator origin stories"
+  ],
+  "avoid_for": [
+    "corporate",
+    "calm interviews",
+    "screen demos"
+  ],
+  "legacy_ids": [
+    "cobalt-collage"
+  ],
+  "dna": "references/dna/creator-vlog-kinetic.md",
+  "dna_rules": "references/dna/creator-vlog-kinetic.json"
+}

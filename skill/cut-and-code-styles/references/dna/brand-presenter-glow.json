@@ -1,0 +1,121 @@
+{
+ "id": "brand-presenter-glow",
+ "legacy": [
+  "lifestyle-glow"
+ ],
+ "best_for": [
+  "real estate",
+  "beauty/wellness",
+  "coaching",
+  "local service marketing",
+  "walk-and-talk promos"
+ ],
+ "avoid_for": [
+  "dark/gritty content",
+  "tech demos"
+ ],
+ "pace": {
+  "visual_shot_s": [
+   2.5,
+   6.0
+  ],
+  "zoom_cycle": [
+   [
+    1,
+    1.07
+   ],
+   [
+    1.12,
+    1.02
+   ]
+  ]
+ },
+ "hook": {
+  "title": false
+ },
+ "captions": {
+  "mode": "accumulate",
+  "chunk_words": [
+   1,
+   3
+  ],
+  "case": "sentence",
+  "font": "Sans",
+  "size": 44,
+  "color": "#FFFFFF",
+  "x": 240,
+  "w": 600,
+  "y": 980,
+  "h": 70,
+  "align": "center",
+  "motion": "Fade",
+  "speed": 0.2,
+  "emphasis": {
+   "case": "sentence",
+   "font": "Book",
+   "size": 190,
+   "y": 1080,
+   "color": "#A9C4E8",
+   "colors": [
+    "#FFFFFF",
+    "#A9C4E8",
+    "#8E7FD8",
+    "#E8B04A",
+    "#4B3A7A"
+   ],
+   "max_per_group": 2,
+   "ratio": 0.25
+  }
+ },
+ "stack_y": [
+  1040,
+  1170,
+  1300,
+  1430
+ ],
+ "accent": {
+  "font": "Italic",
+  "color": "#8E7FD8",
+  "size": 110,
+  "use": "keyword"
+ },
+ "cards": {
+  "every_groups": 6,
+  "max_words": 3,
+  "bg": "#0D1020",
+  "shade": 0,
+  "font": "Book",
+  "size": 150,
+  "color": "#E83FA0",
+  "x": 90,
+  "w": 900,
+  "y": 420,
+  "h": 300,
+  "align": "center",
+  "motion": "Rise",
+  "speed": 0.3,
+  "accent_second_line": false,
+  "pad_before_s": 0.0,
+  "only_for": "number"
+ },
+ "broll": {
+  "every_groups": 5,
+  "layout": "photo_mosaic",
+  "note": "12-16 tilted photos tile the frame for 'many examples', presenter keyed on top; otherwise change location every 4-8s."
+ },
+ "sfx": {
+  "cut_to_card": "soft_whoosh",
+  "number": "ding"
+ },
+ "music": true,
+ "effects": false,
+ "name": "Brand Presenter Glow",
+ "number": 3,
+ "tags": [
+  "promo",
+  "real-estate",
+  "beauty",
+  "coaching",
+  "local-business"
+ ]
+}

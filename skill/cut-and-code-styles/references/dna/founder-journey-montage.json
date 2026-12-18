@@ -1,0 +1,108 @@
+{
+ "id": "founder-journey-montage",
+ "legacy": [
+  "portfolio-story"
+ ],
+ "best_for": [
+  "about-me / founder story",
+  "portfolio & credibility reels",
+  "journey montages",
+  "intros"
+ ],
+ "avoid_for": [
+  "product demos",
+  "hook-first viral clips"
+ ],
+ "pace": {
+  "visual_shot_s": [
+   0.9,
+   2.8
+  ],
+  "zoom_cycle": [
+   [
+    1,
+    1.04
+   ],
+   [
+    1.08,
+    1.04
+   ],
+   [
+    1,
+    1.06
+   ]
+  ]
+ },
+ "hook": {
+  "title": false
+ },
+ "captions": {
+  "mode": "accumulate",
+  "chunk_words": [
+   1,
+   2
+  ],
+  "case": "lower",
+  "font": "Strong",
+  "size": 60,
+  "color": "#FFFFFF",
+  "x": 90,
+  "w": 900,
+  "y": 1180,
+  "h": 100,
+  "align": "left",
+  "motion": "Rise",
+  "speed": 0.13,
+  "emphasis": {
+   "case": "lower",
+   "font": "Strong",
+   "size": 230,
+   "color": "#FFFFFF",
+   "y": 1200,
+   "max_per_group": 1,
+   "ratio": 0.14
+  }
+ },
+ "stack_y": [
+  1010,
+  1200,
+  1000,
+  1290
+ ],
+ "cards": {
+  "every_groups": 4,
+  "max_words": 4,
+  "bg": "#FFFFFF",
+  "shade": 1,
+  "font": "Strong",
+  "size": 84,
+  "color": "#111111",
+  "x": 90,
+  "w": 900,
+  "y": 780,
+  "h": 300,
+  "align": "left",
+  "motion": "Rise",
+  "speed": 0.15
+ },
+ "broll": {
+  "every_groups": 1,
+  "layout": "archive_source_change",
+  "note": "Every cut changes visual source (presenter, childhood photo, work clip, certificate, talk); photos centred in 16:9 band on black canvas."
+ },
+ "sfx": {
+  "cut_to_card": "soft_whoosh",
+  "photo": "shutter_tick"
+ },
+ "music": true,
+ "effects": false,
+ "name": "Founder Journey Montage",
+ "number": 8,
+ "tags": [
+  "about-me",
+  "founder-story",
+  "portfolio",
+  "credibility",
+  "intro"
+ ]
+}

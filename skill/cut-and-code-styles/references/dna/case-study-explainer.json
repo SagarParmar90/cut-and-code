@@ -1,0 +1,96 @@
+{
+ "id": "case-study-explainer",
+ "legacy": [
+  "evidence-desk"
+ ],
+ "best_for": [
+  "long-form case studies",
+  "numbered listicles",
+  "business/AI tool breakdowns",
+  "3-minute YouTube explainers"
+ ],
+ "avoid_for": [
+  "under-30s clips"
+ ],
+ "pace": {
+  "visual_shot_s": [
+   6.0,
+   20.0
+  ],
+  "zoom_cycle": [
+   [
+    1,
+    1.03
+   ],
+   [
+    1.05,
+    1.0
+   ]
+  ]
+ },
+ "hook": {
+  "title": false
+ },
+ "captions": {
+  "mode": "keywords",
+  "chunk_words": [
+   1,
+   3
+  ],
+  "case": "sentence",
+  "font": "Strong",
+  "size": 66,
+  "color": "#1B2230",
+  "x": 90,
+  "w": 900,
+  "y": 1380,
+  "h": 100,
+  "align": "center",
+  "motion": "Rise",
+  "speed": 0.2,
+  "emphasis": {
+   "case": "sentence",
+   "font": "Strong",
+   "size": 66,
+   "color": "#3B7DE6",
+   "max_per_group": 1,
+   "ratio": 0.1
+  }
+ },
+ "cards": {
+  "every_groups": 0,
+  "chapter": true,
+  "bg": "#FAFAFD",
+  "shade": 1,
+  "font": "Strong",
+  "size": 380,
+  "color": "#3B7DE6",
+  "x": 90,
+  "w": 900,
+  "y": 640,
+  "h": 420,
+  "align": "center",
+  "motion": "Pop",
+  "speed": 0.25
+ },
+ "broll": {
+  "every_groups": 1,
+  "layout": "presenter_window_right",
+  "note": "Presenter shrinks to rounded window (right) while the evidence card (article/phone/post) fills left; yellow #FBE9A0 highlight sweeps the spoken phrase."
+ },
+ "sfx": {
+  "chapter": "whoosh+chime",
+  "highlight": "click"
+ },
+ "music": true,
+ "effects": false,
+ "name": "Case Study Explainer",
+ "number": 5,
+ "tags": [
+  "long-form",
+  "case-study",
+  "listicle",
+  "business",
+  "youtube"
+ ]
+}

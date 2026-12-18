@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Cut & Code · Reel editor</title>
+<style>/*FONTS*/
+:root{--bg:#1e1e1e;--panel:#2c2c2c;--line:#3a3a3a;--ink:#e6e6e6;--mute:#9a9a9a;--acc:#0d99ff;--sel:#0d99ff33}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:12px/1.4 Inter,system-ui,sans-serif;height:100vh;display:grid;grid-template-rows:44px 1fr 230px;grid-template-columns:240px 1fr 290px;grid-template-areas:"top top top" "left stage right" "tl tl tl";overflow:hidden}
+header{grid-area:top;display:flex;align-items:center;gap:8px;padding:0 12px;background:#2c2c2c;border-bottom:1px solid var(--line)}
+header b{font-size:13px;margin-right:10px}header .sp{flex:1}
+button,select,input,textarea{font:inherit;color:var(--ink);background:#383838;border:1px solid #444;border-radius:6px;padding:5px 8px}
+button{cursor:pointer}button:hover{border-color:#666}button.p{background:var(--acc);border-color:var(--acc);color:#fff}button.warn{background:#d1453b;border-color:#d1453b;color:#fff}
+#left{grid-area:left;background:var(--panel);border-right:1px solid var(--line);overflow:auto}#right{grid-area:right;background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:10px}
+h4{margin:0;padding:10px 12px 6px;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;display:flex;justify-content:space-between;align-items:center}
+.layer{padding:6px 12px;cursor:pointer;display:flex;gap:8px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.layer:hover{background:#333}.layer.on{background:var(--sel);outline:1px solid var(--acc)}
+.layer i{font-style:normal;color:var(--mute);width:16px;text-align:center}
+#stage{grid-area:stage;display:flex;align-items:center;justify-content:center;background:#181818;position:relative;overflow:hidden}
+#frame{position:relative;height:calc(100% - 24px);aspect-ratio:9/16;box-shadow:0 10px 40px #0008;background:#000}
+#frame video,#frame canvas{position:absolute;inset:0;width:100%;height:100%}#frame canvas{cursor:default}
+#hint{position:absolute;bottom:6px;left:0;right:0;text-align:center;color:var(--mute)}
+.f{display:grid;grid-template-columns:96px 1fr;gap:6px;align-items:center;margin:6px 0}.f label{color:var(--mute)}.f input,.f select,.f textarea{width:100%}
+.f input[type=color]{padding:0;height:28px}.row{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
+#words{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:6px}#words div{display:grid;grid-template-columns:1fr 54px 54px;gap:4px;padding:2px 4px}#words div.now{background:var(--sel)}
+#words input{padding:2px 4px}
+#tl{grid-area:tl;background:#252525;border-top:1px solid var(--line);position:relative;overflow:auto}
+#tlin{position:relative;min-width:100%}.ruler{height:22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#252525;z-index:2}
+.tick{position:absolute;top:0;height:22px;border-left:1px solid #444;color:var(--mute);font-size:10px;padding-left:3px}
+.track{height:26px;position:relative;border-bottom:1px solid #2f2f2f}.tname{position:sticky;left:0;z-index:1;width:0;height:0}
+.tname span{position:absolute;left:4px;top:5px;color:var(--mute);font-size:10px;background:#252525cc;padding:0 4px;border-radius:3px;white-space:nowrap}
+.bar{position:absolute;top:3px;height:20px;border-radius:4px;font-size:10px;line-height:20px;padding:0 6px;white-space:nowrap;overflow:hidden;cursor:grab;color:#fff;border:1px solid #fff2}
+.bar.on{outline:2px solid var(--acc)}.bar .h{position:absolute;top:0;bottom:0;width:6px;cursor:ew-resize}.bar .h.l{left:0}.bar .h.r{right:0}
+#ph{position:absolute;top:0;bottom:0;width:1px;background:#ff3b30;z-index:3;pointer-events:none}#ph:before{content:"";position:absolute;top:0;left:-5px;border:5px solid transparent;border-top-color:#ff3b30}
+#status{color:var(--mute);max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style></head><body>
+<header><b>Cut & Code</b><span id="pname"></span><button id="play">▶</button><span id="clock">0.00</span>
+<button id="undo" title="Ctrl+Z">↶</button><select id="add"><option value="">+ Add element</option></select>
+<span class="sp"></span><span id="status"></span><button id="save" class="p">Save</button><button id="render">Render preview</button>
+<label style="color:var(--mute)"><input type="checkbox" id="approve"> approved</label><button id="export" class="warn">Export final</button></header>
+<div id="left"><h4>Brand</h4><div style="padding:0 12px" id="brand"></div><h4>Layers</h4><div id="layers"></div></div>
+<div id="stage"><div id="frame"><video id="v" preload="auto" playsinline></video><canvas id="c" width="1080" height="1920"></canvas></div><div id="hint">Click a layer to select · drag on the frame to move · drag bars on the timeline to retime · Space play · Ctrl+S save</div></div>
+<div id="right"><div id="insp"><p style="color:var(--mute)">Select a layer.</p></div></div>
+<div id="tl"><div id="tlin"><div class="ruler" id="ruler"></div><div id="tracks"></div><div id="ph"></div></div></div>
+<script>window.MO={elements:[]};</script><script>/*MOTIONJS*/</script><script>/*EDITORJS*/</script></body></html>
