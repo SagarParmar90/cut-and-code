@@ -35,6 +35,15 @@ python $SK/scripts/cc.py doctor
 ```
 Requirements: Python 3.10+, ffmpeg, Chrome/Chromium.
 
+## Demo reels
+540p previews made with the skill (each test used a different style):
+
+| Style | Preview |
+|---|---|
+| Opinion Hot Take | [demos/opinion-hot-take-compounding-career.mp4](demos/opinion-hot-take-compounding-career.mp4) |
+| Case Study Explainer | [demos/case-study-explainer-delusional.mp4](demos/case-study-explainer-delusional.mp4) |
+| AI Tool Demo | [demos/ai-tool-demo-cut-and-code.mp4](demos/ai-tool-demo-cut-and-code.mp4) |
+
 ## Install as a Claude skill
 The skill is the folder `skill/cut-and-code-styles/` (it contains `SKILL.md`).
 
@@ -68,6 +77,7 @@ skill/cut-and-code-styles/   the skill (SKILL.md, scripts, DNA references, motio
 docs/GUIDE.md                step-by-step user guide
 docs/STYLES.md               how to choose a style
 docs/boards/                 style board images
+demos/                       demo reel previews
 ```
 
 ## Not included
