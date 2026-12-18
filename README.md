@@ -35,6 +35,23 @@ python $SK/scripts/cc.py doctor
 ```
 Requirements: Python 3.10+, ffmpeg, Chrome/Chromium.
 
+## Install as a Claude skill
+The skill is the folder `skill/cut-and-code-styles/` (it contains `SKILL.md`).
+
+- **Claude.ai / Claude desktop:** zip that folder (`cd skill && zip -r cut-and-code-styles.zip cut-and-code-styles`), then Settings > Capabilities > Skills > Upload skill.
+- **Claude Code:** copy it into your skills folder:
+  ```sh
+  git clone https://github.com/SagarParmar90/cut-and-code.git
+  mkdir -p ~/.claude/skills && cp -r cut-and-code/skill/cut-and-code-styles ~/.claude/skills/
+  ```
+  Per project: copy it to `<project>/.claude/skills/` instead.
+- **Then use it:** say "edit this raw into a reel, style: podcast" and attach the video plus word timings or an SRT.
+
+## Share with others
+- Make the repo public (Settings > General > Danger Zone > Change visibility) or add collaborators (Settings > Collaborators).
+- Anyone can then clone it and follow the install steps above.
+- Before going public, check you are happy with the MIT licence and that no client footage sits in the repo (the reference videos are already excluded).
+
 ## The workflow (7 steps)
 Full guide: [docs/GUIDE.md](docs/GUIDE.md).
 1. **Reframe + rough cut** the raw (`motion reframe`, `motion roughcut`).
