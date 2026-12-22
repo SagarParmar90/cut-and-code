@@ -6,6 +6,7 @@ Quality note: these are clean synthetic stand-ins. Drop real CC0 hits into asset
 references/motion/sfx-map.json to replace any kind.
 """
 import numpy as np
+from motion.textutil import norm
 from scipy import signal as sg
 from scipy.io import wavfile
 
@@ -48,7 +49,7 @@ def synth(kind, rng):
 def events_from(motion, edit=None, fps=24):
     ev = []
     ins = {"title": "whoosh", "stat": "pop", "bars": "tick", "grid": "tick", "underline": "swish", "circle": "swish",
-           "arrow": "swish", "burst": "pop", "ring": "thump", "wipe": "whoosh-big", "lower": "whoosh", "text": "whoosh", "glow": None, "box": "whoosh", "image": "pop", "prompt": "whoosh", "steps": "whoosh", "filecard": "whoosh"}
+           "arrow": "swish", "burst": "pop", "ring": "thump", "wipe": "whoosh-big", "lower": "whoosh", "text": "whoosh", "glow": None, "box": "whoosh", "image": "pop", "clip": "whoosh", "prompt": "whoosh", "steps": "whoosh", "filecard": "whoosh"}
     for el in motion.get("elements", []):
         if el.get("sfx") is False: continue
         k = el.get("sfx") or ins.get(el["type"])
@@ -68,7 +69,7 @@ def events_from(motion, edit=None, fps=24):
     if cap:
         hero = {h.lower() for h in cap.get("hero", [])}
         for w in cap["words"]:
-            if w["w"].lower().strip(".,!?") in hero and not any(a <= w["s"] < b for a, b in cap.get("skip", [])):
+            if norm(w["w"]) in hero and not any(a <= w["s"] < b for a, b in cap.get("skip", [])):
                 ev.append({"t": w["s"], "kind": "pop", "gain": .6})
     if edit:  # camera punches
         t = 0.0

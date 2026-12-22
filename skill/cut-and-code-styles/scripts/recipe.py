@@ -52,7 +52,8 @@ def build(name, src, file):
                 "Background replacement requires a matte or key",
             )
             from motion import camera as _cam
-            check(_cam.validate(s), "Bad camera move: type push-in|punch-in|pull-out|drift|hold|settle, amount 0-1.5, known ease")
+            check(_cam.validate(s), "Bad camera move: type push-in|punch-in|pull-out|drift|hold|settle, amount 0-1.5, known ease. A layout card must fit inside 1080x1920")
+            check(not (s.get("layout") and depth), "layout does not work with a matte or key. Put type behind the speaker in the motion pass instead")
             layers = []
             for obj in s.get("layers", []):
                 l = st.layer(
@@ -107,6 +108,11 @@ def build(name, src, file):
                 l["behind"] = False
         title = cfg.get("title", name)
         st.project(title, n / 24, preview)
+        clip = st.probe(src)["format"].get("duration")
+        check(
+            clip is None or aend <= float(clip) * 24 + 12,
+            f"The last shot ends at {aend / 24:.2f}s but the video is {float(clip or 0):.2f}s long. Shorten it.",
+        )
         check(composite(src, cfg, root, folder, depth) == n, "Frame count mismatch")
         audio = folder / "audio"
         audio.mkdir()

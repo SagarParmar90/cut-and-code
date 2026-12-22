@@ -12,9 +12,9 @@ HERE = Path(__file__).parent
 
 
 def fonts_css():
-    css = (HERE.parent / "web" / "theme.css").read_text()
+    css = (HERE.parent / "web" / "theme.css").read_text(encoding="utf-8")
     bf = HERE / "web" / "brandfonts.css"
-    return "".join(re.findall(r"@font-face\{.*?\}", css, flags=re.S)) + (bf.read_text() if bf.exists() else "")
+    return "".join(re.findall(r"@font-face\{.*?\}", css, flags=re.S)) + (bf.read_text(encoding="utf-8") if bf.exists() else "")
 
 
 def with_assets(motion, root):
@@ -26,12 +26,35 @@ def with_assets(motion, root):
             f = Path(e["src"]) if Path(e["src"]).is_absolute() else Path(root) / e["src"]
             mt = mimetypes.guess_type(str(f))[0] or "image/png"
             assets[e["src"]] = f"data:{mt};base64," + base64.b64encode(f.read_bytes()).decode()
-    return {**motion, "_assets": assets} if assets else motion
+    clips = {e["src"]: clip_frames(e, root) for e in motion.get("elements", []) if e.get("type") == "clip" and e.get("src")}
+    return {**motion, **({"_assets": assets} if assets else {}), **({"_clips": clips} if clips else {})}
+
+
+def clip_frames(e, root):
+    """B-roll as 24 fps JPEG data URIs from `from` seconds, sized to its card."""
+    import tempfile
+    f = Path(e["src"]) if Path(e["src"]).is_absolute() else Path(root) / e["src"]
+    if not f.is_file(): raise ValueError(f"B-roll clip not found: {f}")
+    dur = min(8.0, e["t"][1] - e["t"][0]); w = int(min(1080, e.get("w", 900)) // 2 * 2)
+    with tempfile.TemporaryDirectory() as td:
+        sp.run(["ffmpeg", "-v", "error", "-ss", str(e.get("from", 0)), "-t", str(dur + .1), "-i", str(f), "-an", "-vf", f"fps=24,scale={w}:-2", "-q:v", "4", f"{td}/%04d.jpg"], check=True)
+        return ["data:image/jpeg;base64," + base64.b64encode(p.read_bytes()).decode() for p in sorted(Path(td).glob("*.jpg"))]
+
+
+def level(path, target=-14.0):
+    """Bring the finished mix to the social delivery level. The engine's own mix lands 1 to 2 LU too hot."""
+    log = sp.run(["ffmpeg", "-hide_banner", "-i", str(path), "-map", "0:a:0", "-af", "loudnorm=print_format=json", "-f", "null", "-"], capture_output=True, text=True).stderr
+    m = re.search(r'"input_i"\s*:\s*"(-?[\d.]+)"', log)
+    if not m or float(m.group(1)) < -45: return None
+    gain = target - float(m.group(1)); tmp = path.with_name("level.mp4")
+    sp.run(["ffmpeg", "-v", "error", "-y", "-i", str(path), "-c:v", "copy", "-af", f"volume={gain:.2f}dB,alimiter=limit=0.84:level=false", "-c:a", "aac", "-ar", "48000", "-b:a", "192k", "-movflags", "+faststart", str(tmp)], check=True)
+    tmp.replace(path)
+    return round(float(m.group(1)), 1)
 
 
 def page_html(motion):
-    h = (HERE / "web" / "motion.html").read_text()
-    js = (HERE / "web" / "motion.js").read_text()
+    h = (HERE / "web" / "motion.html").read_text(encoding="utf-8")
+    js = (HERE / "web" / "motion.js").read_text(encoding="utf-8")
     return (h.replace("/*FONTS*/", fonts_css()).replace("/*MOTION*/null", json.dumps(motion)).replace("/*JS*/", js))
 
 
@@ -50,7 +73,7 @@ def overlay_frames(motion, n, tmp, only=None):
         tab.on("pageerror", lambda e: print("Browser:", e, flush=True))
         tab.goto("file://" + str(html))
         tab.wait_for_function("window.ccReady===true", timeout=30000)
-        tab.evaluate("async()=>{await Promise.all(['Strong','Poster','Book','Italic','Syne','Grotesk'].map(f=>document.fonts.load('80px '+f)));await document.fonts.ready;await window.ccAssets}")
+        tab.evaluate("async()=>{await Promise.all([...[...document.fonts].map(f=>f.family)].map(f=>document.fonts.load('80px '+f,f==='Deva'?'\u0905':f==='Gujr'?'\u0a85':'A')));await document.fonts.ready;await window.ccAssets}")
         for k in range(n):
             if only is not None and not only(k / 24):
                 yield None; continue
@@ -69,8 +92,8 @@ def finish_filter(fin):
 def render(project_dir, motion_path, width=540, approved=None):
     import studio as st
     project_dir = Path(project_dir)
-    motion = json.loads(Path(motion_path).read_text())
-    proj = json.loads((project_dir / "project.json").read_text())
+    motion = json.loads(Path(motion_path).read_text(encoding="utf-8"))
+    proj = json.loads((project_dir / "project.json").read_text(encoding="utf-8"))
     rev = revision(proj, motion)
     motion = with_assets(motion, Path(motion_path).parent)
     # card backgrounds: the engine paints scene bg/shade in its canvas; the motion pass does it when the engine pass is skipped
@@ -82,16 +105,11 @@ def render(project_dir, motion_path, width=540, approved=None):
     n = round(proj["duration"] * 24)
     out_dir = project_dir / ("exports" if approved else "previews") / ("motion-" + time.strftime("%Y%m%d-%H%M%S") + "-" + rev)
     out_dir.mkdir(parents=True)
-    base = project_dir / "source.mp4"
-    has_layers = any(not l.get("hidden") for s in proj["scenes"] for l in s["layers"])
-    if has_layers:  # engine layers (cards, images, shapes) rendered first, at full width
-        import proof
-        st.base = project_dir
-        base = proof.render(1080, None) if approved is None else proof.render(1080, st.digest(proj))
+    base = engine_base(project_dir, proj, approved)
+    has_layers = base.name != "source.mp4"  # engine layers are drawn first, at full width
     if not has_layers: motion = {**motion, "_scenes": scs}
     rear = [e for e in motion.get("elements", []) if e.get("behind")]
-    matte = motion.get("matte")
-    if rear and not matte: sys.exit("Elements with behind:true need a top-level \"matte\" video (cc.py motion matte)")
+    mp = matte_path(motion, motion_path)
     fin = finish_filter(motion.get("finish", {}))
     scale = f",scale={width}:-2:flags=lanczos" if width != 1080 else ""
     rear_in = []
@@ -107,7 +125,6 @@ def render(project_dir, motion_path, width=540, approved=None):
                     ok, enc = cv2.imencode(".png", _np.zeros((1920, 1080, 4), _np.uint8)); blank = enc.tobytes()
                 png = blank
             (rdir / f"{i:05d}.png").write_bytes(png)
-        mp = Path(matte) if Path(matte).is_absolute() else Path(motion_path).parent / matte
         rear_in = ["-framerate", "24", "-i", str(rdir / "%05d.png"), "-i", str(mp)]
     front = {**motion, "elements": [e for e in motion.get("elements", []) if not e.get("behind")]}
     # inputs: 0 base video, 1 front overlay pipe, 2 sfx wav (optional), then rear frames + matte (optional)
@@ -118,7 +135,7 @@ def render(project_dir, motion_path, width=540, approved=None):
         ep = project_dir / "recipe.json"
         if ep.exists():
             from styles import expand
-            edit = expand(json.loads(ep.read_text()))[0]
+            edit = expand(json.loads(ep.read_text(encoding="utf-8")))[0]
         S.render(S.events_from(motion, edit), n / 24, out_dir / "motion-sfx.wav")
         sfx_in = ["-i", str(out_dir / "motion-sfx.wav")]
         amap, acodec = ["-map", "[a]"], ["-c:a", "aac", "-b:a", "192k"]
@@ -142,34 +159,63 @@ def render(project_dir, motion_path, width=540, approved=None):
             if i % 48 == 0: print(f"motion frame {i}/{n}", flush=True)
     p.stdin.close()
     if p.wait(): sys.exit("ffmpeg failed")
-    (out_dir / "motion.json").write_text(json.dumps(motion, indent=1))
-    print(json.dumps({"revision": rev, "file": str(out_dir / "reel.mp4"), "frames": n, "final": bool(approved)}))
+    was = level(out_dir / "reel.mp4")
+    (out_dir / "motion.json").write_text(json.dumps({k: v for k, v in motion.items() if not k.startswith("_")}, indent=1, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps({"revision": rev, "file": str(out_dir / "reel.mp4"), "frames": n, "loudness_before": was, "loudness_target": -14, "final": bool(approved)}))
     return out_dir / "reel.mp4"
+
+
+def engine_base(project_dir, proj, approved=None):
+    """The built reel with the engine's own layers (cards, images, shapes) drawn. Cached until the project changes."""
+    if not any(not l.get("hidden") for s in proj["scenes"] for l in s["layers"]): return project_dir / "source.mp4"
+    import proof, shutil, studio as st
+    out = project_dir / "cache" / f"engine-{st.digest(proj)[:16]}{'-final' if approved else ''}.mp4"
+    if not out.is_file():
+        st.base = project_dir
+        made = proof.render(1080, st.digest(proj) if approved else None)
+        out.parent.mkdir(exist_ok=True); shutil.copyfile(made, out)
+    return out
+
+
+def matte_path(motion, motion_path):
+    if not any(e.get("behind") for e in motion.get("elements", [])): return None
+    if not motion.get("matte"): raise ValueError("Elements with behind:true need a top-level \"matte\" video (cc.py motion matte)")
+    f = Path(motion["matte"]) if Path(motion["matte"]).is_absolute() else Path(motion_path).parent / motion["matte"]
+    if not f.is_file(): raise ValueError(f"Matte video not found: {f}")
+    return f
 
 
 def board(project_dir, motion_path, out, times=None):
     """Storyboard: stills of the base video + overlay at key times (element midpoints and hero words), for review
     before the full render (idea from matt-j-penny/storyboard; original code)."""
     import cv2, numpy as np, tempfile
-    project_dir = Path(project_dir); motion = with_assets(json.loads(Path(motion_path).read_text()), Path(motion_path).parent)
-    proj = json.loads((project_dir / "project.json").read_text())
+    project_dir = Path(project_dir); motion = with_assets(json.loads(Path(motion_path).read_text(encoding="utf-8")), Path(motion_path).parent)
+    proj = json.loads((project_dir / "project.json").read_text(encoding="utf-8"))
     t0, scs = 0.0, []
     for sc in proj["scenes"]:
         scs.append([t0, t0 + sc["duration"], sc.get("bg", "#000000"), sc.get("shade", 0)]); t0 += sc["duration"]
-    motion = {**motion, "_scenes": scs}
+    base = engine_base(project_dir, proj); mp = matte_path(motion, motion_path)
+    if base.name == "source.mp4": motion = {**motion, "_scenes": scs}
+    grab = lambda src, k, fmt, ch: np.frombuffer(sp.run(["ffmpeg", "-v", "error", "-ss", str(k / 24), "-i", str(src), "-frames:v", "1", "-vf", "scale=1080:1920", "-f", "rawvideo", "-pix_fmt", fmt, "pipe:1"], capture_output=True).stdout, np.uint8).reshape(1920, 1080, ch).astype(np.float32)
+    def over(b, png, keep=1.0):
+        o = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_UNCHANGED).astype(np.float32); al = o[:, :, 3:] / 255 * keep
+        return b * (1 - al) + o[:, :, :3] * al
     if times is None:
         times = sorted({round((e["t"][0] + min(e["t"][1], e["t"][0] + 1.2)) / 2, 2) for e in motion.get("elements", []) if e["type"] not in ("wipe",)})
         times = (times + [round(t0 * f, 2) for f in (.05, .5, .95)])
         times = sorted(set(times))[:12]
     n = round(proj["duration"] * 24); want = {round(t * 24) for t in times}
     tiles = []
+    pick = lambda t: round(t * 24) in want
+    els = motion.get("elements", []); rear = [e for e in els if e.get("behind")]; under = {}
     with tempfile.TemporaryDirectory() as td:
-        for k, png in enumerate(overlay_frames({**motion, "elements": [e for e in motion.get("elements", []) if not e.get("behind")]}, n, Path(td), only=lambda t: round(t * 24) in want)):
+        if rear:
+            under = {k: png for k, png in enumerate(overlay_frames({**motion, "captions": None, "_scenes": [], "elements": rear}, n, Path(td), only=pick)) if png}
+        for k, png in enumerate(overlay_frames({**motion, "elements": [e for e in els if not e.get("behind")]}, n, Path(td), only=pick)):
             if png is None: continue
-            base = sp.run(["ffmpeg", "-v", "error", "-ss", str(k / 24), "-i", str(project_dir / "source.mp4"), "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "bgr24", "pipe:1"], capture_output=True).stdout
-            b = np.frombuffer(base, np.uint8).reshape(1920, 1080, 3).astype(np.float32)
-            o = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_UNCHANGED).astype(np.float32)
-            al = o[:, :, 3:] / 255; img = (b * (1 - al) + o[:, :, :3] * al).astype(np.uint8)
+            img = grab(base, k, "bgr24", 3)
+            if k in under: img = over(img, under[k], 1 - grab(mp, k, "gray", 1) / 255)
+            img = over(img, png).astype(np.uint8)
             img = cv2.resize(img, (270, 480), interpolation=cv2.INTER_AREA)
             cv2.putText(img, f"{k / 24:.2f}s", (8, 22), cv2.FONT_HERSHEY_SIMPLEX, .6, (255, 255, 255), 2)
             tiles.append(img)

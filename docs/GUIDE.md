@@ -2,8 +2,7 @@
 
 ## 0. Setup
 ```sh
-pip install -r skill/cut-and-code-styles/scripts/requirements.txt
-SK=skill/cut-and-code-styles; CC=$SK/scripts/cc.py
+SK=skill/cut-and-code-styles; CC=$SK/scripts/run.py   # installs what is missing on the first run
 python $CC doctor
 ```
 Run from a folder that holds your raw video. Projects are created under `work/<name>/`; keep project names simple (`reel`).
@@ -23,7 +22,7 @@ Sherpa-onnx recipe: models come from the k2-fsa/sherpa-onnx `asr-models` release
 ## 4. Scaffold
 ```sh
 python $CC start --video RAW --style opinion-hot-take --out review
-python $CC dna plan --style opinion-hot-take --words words.json --out review --title "Working title"
+python $CC dna plan --style opinion-hot-take --words cut/words.json --cut cut/edit.json --out review --title "Working title"
 ```
 Gives `review/edit.json` (24 fps recipe) and `review/cuesheet.md` (visual groups, B-roll slots, SFX cues).
 
@@ -32,20 +31,20 @@ Read `review/dna.md`. Then rewrite the hook title in the speaker's sharpest word
 
 ## 6. Motion pass
 ```sh
-python $CC motion plan --style opinion-hot-take --words words.json --edit review/edit.json \
+python $CC motion plan --style opinion-hot-take --words review/words.json --edit review/edit.json \
   --out review/motion.json --camera --title "hook line|BIG WORD" [--brand brand.json]
 ```
-Elements: stat, grid, bars, underline, circle, arrow, burst, ring, wipe, box, image, lower, prompt, steps, filecard. Every element needs an in and an out animation. Optional text behind the speaker: `motion matte` (RVM ONNX model downloaded separately).
+Elements: stat, grid, bars, underline, circle, arrow, burst, ring, wipe, box, image, lower, prompt, steps, filecard, clip. Every element needs an in, an out and a `why`. Optional text behind the speaker: `motion matte` (works with the bundled model, RVM is an optional finer one).
 
 ## 7. Lint, build, preview
 ```sh
 python $CC dna lint --style opinion-hot-take --edit review/edit.json
 python $CC motion lint --motion review/motion.json --edit review/edit.json
 python $CC build reel --video RAW --recipe review/edit.json
-cp review/motion.json words.json work/reel/
+cp review/motion.json review/words.json work/reel/
 python $CC motion board reel --motion work/reel/motion.json --out review/board.jpg
 python $CC motion render reel --motion work/reel/motion.json     # 540p preview
-python $CC motion editor reel --motion work/reel/motion.json     # local editor
+python $CC motion editor reel --motion work/reel/motion.json     # the Studio
 ```
 Keep the engine `layers` empty when the motion pass draws text, otherwise captions double.
 
@@ -55,7 +54,7 @@ Watch the preview with sound. Check every text layer against its spoken word (±
 python $CC motion render reel --motion work/reel/motion.json --approved-revision HASH
 python $CC handoff --project reel --out ReelStudio
 ```
-`HASH` is printed by each render or editor save. `ReelStudio/Open-Editor.command` reopens the editor for later tweaks.
+`HASH` is printed by each render or editor save. `ReelStudio/Open-Studio` (Mac, Windows and Linux versions) reopens the Studio for later tweaks.
 
 ## Revisions
 `brief`, `inspect`, then `direct` with one-based scene/layer numbers. Never overwrite a project with an earlier recipe.

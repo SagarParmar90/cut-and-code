@@ -105,8 +105,19 @@ def keys_for_shot(s, dur):
         mv = s["move"]; return compile_moves(mv if isinstance(mv, list) else [mv], dur)
     return None
 
+def layout_rect(lay, t, dur, W=1080, H=1920):
+    """Speaker card: (x, y, w, h, radius, amount) at t. Eases from the full frame into the card and, with `out`, back."""
+    x, y, w, h = lay["card"]; din, dout = lay.get("in", .45), lay.get("out", 0)
+    u = ease("softLand", t / din) if din else 1.0
+    if dout: u *= 1 - ease("silk", (t - (dur - dout)) / dout)
+    lerp = lambda a, b: a + (b - a) * u
+    return lerp(0, x), lerp(0, y), lerp(W, w), lerp(H, h), lay.get("radius", 48) * u, u
+
 def validate(s):
     ok = True
+    if s.get("layout"):
+        x, y, w, h = s["layout"]["card"]
+        ok &= 0 <= x and 0 <= y and 200 <= w <= 1080 - x and 200 <= h <= 1920 - y
     for m in ([s["move"]] if isinstance(s.get("move"), dict) else s.get("move", [])):
         ok &= m.get("type", "push-in") in ("push-in", "punch-in", "pull-out", "drift", "hold", "settle")
         ok &= 0 <= float(m.get("amount", 0)) <= 1.5

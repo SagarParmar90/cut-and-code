@@ -55,6 +55,8 @@ function phase(el, t) {
   if (pin < 1) Object.assign(o, inn, { a: (inn.a ?? 1) });
   if (pout > 0 && (el.out || "accel-up") !== "cut") { for (const k in out) { if (k === "a") o.a *= out.a; else if (k === "s") o.s *= out.s; else if (k === "dx" || k === "dy") o[k] += out[k]; else o[k] = out[k]; } }
   if (o.s === undefined) o.s = 1;
+  if (el.type !== "box") o.a = (o.a ?? 1) * (el.opacity ?? 1);
+  o.s *= el.scale ?? 1;
   return { ...o, pin, pout };
 }
 function applyPhase(ph, cx, cy, w, h) {
@@ -66,7 +68,7 @@ function applyPhase(ph, cx, cy, w, h) {
 
 // ---------- text helpers ----------
 const T = () => (window.MO.theme || {});
-function setFont(font, size) { c.font = `${font === "Italic" ? "italic " : ""}${size}px ${font || "Strong"}`; }
+function setFont(font, size) { c.font = `${font === "Italic" ? "italic " : ""}${size}px ${font || "Strong"}, Deva, Gujr, "Noto Sans Devanagari", "Noto Sans Gujarati", sans-serif`; /* Indic scripts fall through to bundled faces */ }
 function textW(txt, font, size, track = 0) { setFont(font, size); c.letterSpacing = track + "px"; const w = c.measureText(txt).width; return w; }
 function drawText(txt, x, y, o) {
   setFont(o.font, o.size); c.letterSpacing = (o.track || 0) + "px"; c.textAlign = o.align || "left"; c.textBaseline = "alphabetic";
@@ -83,18 +85,20 @@ function chunkWords(words, cfg) {
   for (let i = 0; i < words.length; i++) {
     const w = words[i], prev = words[i - 1];
     const crossesSkip = prev && (cfg.skip || []).some(([a]) => prev.s < a && w.s >= a);
-    const brk = crossesSkip || cur.length >= max || (prev && w.s - prev.e > gap) || (prev && /[.?!]$/.test(prev.w));
+    const brk = crossesSkip || cur.length >= max || (prev && w.s - prev.e > gap) || (prev && /[.?!।॥]$/.test(prev.w));
     if (cur.length && brk) { chunks.push(cur); cur = []; }
     cur.push(w);
   }
   if (cur.length) chunks.push(cur);
   return chunks;
 }
-const isHero = (w, cfg) => (cfg.hero || []).some((h) => w.w.toLowerCase().replace(/[^a-z0-9']/g, "") === h.toLowerCase());
+const bare = (s) => s.toLowerCase().replace(/\u2019/g, "'").replace(/[^\p{L}\p{N}\p{M}']/gu, "");
+const isHero = (w, cfg) => (cfg.hero || []).some((h) => bare(w.w) === bare(h));
 function layoutChunk(ch, cfg) {
   const size = cfg.size || 92, track = cfg.track ?? 1, maxW = cfg.maxW || 940, font = cfg.font || "Strong";
   const items = ch.map((w) => { const hero = isHero(w, cfg); const sz = hero ? size * (cfg.heroScale || 1.28) : size; const txt = (cfg.upper === false ? w.w : w.w.toUpperCase()); return { w, hero, sz, txt, font: hero && cfg.heroFont ? cfg.heroFont : font, tw: textW(txt, hero && cfg.heroFont ? cfg.heroFont : font, sz, track) }; });
-  const space = size * 0.28; const lines = []; let line = [], lw = 0;
+  const boxPad = cfg.heroBox ? 16 : 0; items.forEach((it) => { it.pad = it.hero ? boxPad : 0; it.tw += it.pad * 2; });
+  const space = size * 0.3 + (cfg.stroke ?? 10) * 0.6; const lines = []; let line = [], lw = 0;
   for (const it of items) { const add = (line.length ? space : 0) + it.tw; if (line.length && lw + add > maxW) { lines.push({ it: line, w: lw }); line = []; lw = 0; } lw += (line.length ? space : 0) + it.tw; line.push(it); }
   if (line.length) lines.push({ it: line, w: lw });
   return { lines, space, size, track };
@@ -118,24 +122,27 @@ function drawCaptions(cfg, t) {
     c.globalAlpha = 1 - clamp(eo * 1.4);
     const cx = W / 2, cy = baseY; c.translate(cx, cy + eo * -26); c.scale(1 - eo * .07, 1 - eo * .07); c.translate(-cx, -cy);
     lines.forEach((ln, li) => {
-      let x = (W - ln.w) / 2; const y = topY + li * lh;
+      // Centre on the words spoken so far. Reserving room for unspoken words parked every line left of centre.
+      let seen = 0, shown = 0; ln.it.forEach((it) => { const k = ease("softLand", clamp((t - it.w.s) / (cfg.inDur ?? 6 * F))); if (t >= it.w.s - 0.001) { seen += (shown ? ck.lay.space : 0) * k + it.tw * k; shown++; } });
+      let x = (W - (cfg.reserve ? ln.w : seen)) / 2; const y = topY + li * lh;
       ln.it.forEach((it) => {
         const w = it.w; const age = t - w.s;
         if (age < -0.001) { x += it.tw + ck.lay.space; return; }   // not spoken yet: not shown (word-by-word)
         const pin = clamp(age / (cfg.inDur ?? 6 * F)); const k = ease("softLand", pin), ks = ease(it.hero ? "leanOver" : "softLand", pin);
         const active = t >= w.s && t <= w.e + 0.04;
         // land from oversize, never from zero; active word gets a tiny punch
+        x += it.pad; const tw = it.tw - it.pad * 2;
         const s = (1 + (1 - ks) * (it.hero ? .55 : .32)) * (active ? 1 + (cfg.activePunch ?? .06) * Math.sin(Math.PI * clamp(age / .22)) : 1);
         const dy = (1 - k) * 34;
         c.save(); c.globalAlpha *= clamp(pin * 3.2);
-        const mx = x + it.tw / 2, my = y - it.sz * .34;
+        const mx = x + tw / 2, my = y - it.sz * .34;
         c.translate(mx, my + dy); c.scale(s, s); c.translate(-mx, -my);
         if (pin < 1) c.filter = `blur(${((1 - k) * 9).toFixed(1)}px)`;
         const col = it.hero ? A : (active && cfg.activeColor ? (cfg.activeColor === true ? A : cfg.activeColor) : INK);
-        if (it.hero && cfg.heroBox) { c.save(); c.fillStyle = cfg.heroBox; const pad = 16; c.beginPath(); c.roundRect(x - pad, y - it.sz * .86, it.tw + pad * 2, it.sz * 1.0, 14); c.fill(); c.restore(); }
-        drawText(it.txt, x, y, { font: it.font, size: it.sz, color: it.hero && cfg.heroBox ? (cfg.heroInk || "#101113") : col, align: "left", track: ck.lay.track, stroke: cfg.stroke ?? 10, shadow: true });
+        if (it.hero && cfg.heroBox) { c.save(); c.fillStyle = cfg.heroBox; const pad = 16; c.beginPath(); c.roundRect(x - pad, y - it.sz * .86, tw + pad * 2, it.sz * 1.0, 14); c.fill(); c.restore(); }
+        drawText(it.txt, x, y, { font: it.font, size: it.sz, color: it.hero && cfg.heroBox ? (cfg.heroInk || "#101113") : col, align: "left", track: ck.lay.track, stroke: it.hero && cfg.heroBox ? 0 : cfg.stroke ?? 10, shadow: !(it.hero && cfg.heroBox) });  // an outline on boxed ink turns letters into a blob
         c.restore();
-        x += it.tw + ck.lay.space;
+        x += tw + it.pad + ck.lay.space;
       });
     });
     c.restore();
@@ -146,35 +153,37 @@ function drawCaptions(cfg, t) {
 function boxOf(el) { return { x: el.x ?? 90, y: el.y ?? 200, w: el.w ?? 900, h: el.h ?? 160 }; }
 const EL = {
   title(el, t, ph) { // kinetic headline: per-word masked rise, staggered
-    const A = T().accent || "#C9B6FF", INK = T().ink || "#fff"; const lines = el.lines || [{ text: el.text }];
-    const size = el.size || 88; let y = (el.y ?? 230), prev = 0;
+    const A = T().accent || "#C9B6FF", INK = T().ink || "#fff"; const lines = el.lines || [{ text: el.text || "" }];
+    const size = el.size || 88, maxW = el.maxW ?? 940; let y = (el.y ?? 230), prev = 0, n = 0;
     lines.forEach((ln, li) => {
-      const words = ln.text.split(" "); const font = ln.font || el.font || "Strong"; const sz = ln.size || size; const track = ln.track ?? 0; if (li) y += prev * .12 + sz * .98; prev = sz;
+      const words = ln.text.split(" "); const font = ln.font || el.font || "Strong"; const track = ln.track ?? 0; let sz = ln.size || size;
+      const wide = (z) => words.reduce((a, w) => a + textW(ln.upper === false ? w : w.toUpperCase(), font, z, track), 0) + z * .28 * (words.length - 1); while (sz > 30 && wide(sz) > maxW) sz *= .96; /* never run off the frame */
+      if (li) y += prev * .12 + sz * .98; prev = sz;
       const space = sz * .28; const ws = words.map((w) => textW(ln.upper === false ? w : w.toUpperCase(), font, sz, track)); const tot = ws.reduce((a, b) => a + b, 0) + space * (words.length - 1);
       let x = (W - tot) / 2; const stag = el.stagger ?? 3 * F;
       words.forEach((w, wi) => {
-        const t0 = el.t[0] + (li * words.length + wi) * stag; const p = ease("softLand", clamp((t - t0) / (9 * F)));
+        const t0 = el.t[0] + (n + wi) * stag; const p = ease("softLand", clamp((t - t0) / (9 * F)));
         const po = ease("accelExit", clamp((t - (el.t[1] - (el.outDur ?? 8 * F) + wi * 1 * F)) / (8 * F)));
         c.save(); c.beginPath(); c.rect(x - 30, y - sz * 1.05, ws[wi] + 60, sz * 1.5); c.clip();
         const off = (1 - p) * sz * 1.1 - po * sz * 1.1;
-        drawText(ln.upper === false ? w : w.toUpperCase(), x, y + off, { font, size: sz, color: ln.color || (ln.accent ? A : INK), track, stroke: el.stroke ?? 8 });
+        drawText(ln.upper === false ? w : w.toUpperCase(), x, y + off, { font, size: sz, color: ln.color || (ln.accent ? A : INK), track, stroke: el.stroke ?? 0 });
         c.restore(); x += ws[wi] + space;
-      });
+      }); n += words.length;
     });
   },
   stat(el, t, ph) { // count-up number + label; un-round for data, round for claims
     const A = T().accent || "#C9B6FF"; const p = ease("softLand", clamp((t - el.t[0]) / (el.count ?? 0.9)));
     const v = el.from + (el.to - el.from) * p; const txt = (el.prefix || "") + (el.decimals ? v.toFixed(el.decimals) : Math.round(v).toLocaleString("en-US")) + (el.suffix || "");
     const cx = el.x ?? W / 2, cy = el.y ?? 900; c.save(); applyPhase(ph, cx, cy, 800, 300);
-    drawText(txt, cx, cy, { font: el.font || "Strong", size: el.size || 220, color: el.color || A, align: "center", stroke: 10 });
-    if (el.label) drawText(el.label.toUpperCase(), cx, cy + 90, { font: "Strong", size: 52, color: T().ink || "#fff", align: "center", track: 4, stroke: 6 });
+    drawText(txt, cx, cy, { font: el.font || "Strong", size: el.size || 220, color: el.color || A, align: "center", stroke: el.stroke ?? 0 });
+    if (el.label) drawText(el.label.toUpperCase(), cx, cy + Math.max(90, (el.size || 220) * .44), { font: "Strong", size: 52, color: T().ink || "#fff", align: "center", track: 4, stroke: el.stroke ?? 0 });
     c.restore();
   },
   bars(el, t, ph) { // bars that grow because a quantity grows (compounding)
     const A = T().accent || "#C9B6FF"; const n = el.values.length, bw = (el.w ?? 840) / n * 0.68, gap = (el.w ?? 840) / n * 0.32, x0 = el.x ?? 120, base = el.y ?? 1180, mh = el.h ?? 700, mx = Math.max(...el.values);
     c.save(); applyPhase(ph, W / 2, base - mh / 2, el.w ?? 840, mh);
     el.values.forEach((v, i) => { const p = ease(i === n - 1 ? "leanOver" : "softLand", clamp((t - el.t[0] - 0.06 - i * (el.stagger ?? 3 * F)) / (0.5))); const hh = (v / mx) * mh * p; const x = x0 + i * (bw + gap);
-      c.fillStyle = i === n - 1 ? (el.hot || "#fff") : A; c.globalAlpha *= i === n - 1 ? 1 : 0.9 - (n - i) * 0.015; c.beginPath(); c.roundRect(x, base - hh, bw, Math.max(2, hh), 14); c.fill(); c.globalAlpha = 1; });
+      const al = c.globalAlpha; c.fillStyle = i === n - 1 ? (el.hot || "#fff") : A; c.globalAlpha *= i === n - 1 ? 1 : 0.9 - (n - i) * 0.015; c.beginPath(); c.roundRect(x, base - hh, bw, Math.max(2, hh), 14); c.fill(); c.globalAlpha = al; });
     c.fillStyle = "rgba(255,255,255,.35)"; c.fillRect(x0 - 10, base + 8, (el.w ?? 840) + 20, 4); c.restore();
   },
   underline(el, t, ph) { // hand-drawn stroke that draws itself on
@@ -215,7 +224,7 @@ const EL = {
   grid(el, t, ph) { // blocks that pop in one by one (counting a quantity)
     const A = T().accent || "#C9B6FF", cols = el.cols ?? 5, n = el.n ?? 20, sz = el.size ?? 150, gap = el.gap ?? 22, rows = Math.ceil(n / cols), tw = cols * sz + (cols - 1) * gap, x0 = (W - tw) / 2, y0 = el.y ?? 1000;
     c.save(); const base = ph; for (let i = 0; i < n; i++) { const t0 = el.t[0] + i * (el.stagger ?? 2 * F); const p = clamp((t - t0) / (9 * F)); if (p <= 0) continue; const k = ease("softLand", p), s = 1 + (1 - k) * .6; const po = ease("accelExit", clamp((t - (el.t[1] - 8 * F - (n - i) * .004)) / (8 * F)));
-      const col = i === n - 1 ? (el.hot || "#fff") : A; const x = x0 + (i % cols) * (sz + gap) + sz / 2, y = y0 + Math.floor(i / cols) * (sz + gap) + sz / 2 + po * 60;
+      const col = i === n - 1 ? (el.hot || "#fff") : (el.color || A); const x = x0 + (i % cols) * (sz + gap) + sz / 2, y = y0 + Math.floor(i / cols) * (sz + gap) + sz / 2 + po * 60;
       c.save(); c.globalAlpha = clamp(p * 4) * (1 - po); c.translate(x, y); c.scale(s * (1 - po * .15), s * (1 - po * .15)); c.fillStyle = col; c.beginPath(); c.roundRect(-sz / 2, -sz / 2, sz, sz, 26); c.fill(); c.restore(); } c.restore();
   },
 
@@ -247,7 +256,7 @@ const EL = {
     const items = el.items || [], rh = (b.h - 120) / Math.max(1, items.length);
     items.forEach((it, i) => {
       const p = ease("softLand", clamp((t - it.at) / (10 * F))); if (p <= 0) return; const y = b.y + 120 + i * rh + rh / 2, dn = it.done != null && t >= it.done, k = ease("snapSettle", clamp((t - (it.done ?? 1e9)) / (8 * F)));
-      c.save(); c.globalAlpha = p; c.translate((1 - p) * 120, 0);
+      c.save(); c.globalAlpha *= p; c.translate((1 - p) * 120, 0);
       c.fillStyle = dn ? A : "#1c1c1f"; c.beginPath(); c.arc(b.x + 86, y, 36 * (dn ? 0.9 + 0.1 * k : 1), 0, 7); c.fill();
       if (dn) { c.strokeStyle = "#0B0B0C"; c.lineWidth = 8; c.lineCap = "round"; c.lineJoin = "round"; c.beginPath(); c.moveTo(b.x + 68, y); c.lineTo(b.x + 82, y + 14); c.lineTo(b.x + 106, y - 14); c.stroke(); }
       else { const a0 = t * 7; c.strokeStyle = A; c.lineWidth = 7; c.lineCap = "round"; c.beginPath(); c.arc(b.x + 86, y, 26, a0, a0 + 4.2); c.stroke(); }
@@ -262,7 +271,7 @@ const EL = {
     c.shadowColor = "rgba(0,0,0,.55)"; c.shadowBlur = 50; c.shadowOffsetY = 20; c.fillStyle = el.color || "#0B0B0C"; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 30); c.fill(); c.shadowColor = "transparent";
     c.lineWidth = 2; c.strokeStyle = A + "55"; c.stroke();
     c.fillStyle = A; c.beginPath(); c.roundRect(b.x + 44, b.y + 48, 120, 150, 18); c.fill();
-    drawText(el.ext || "MP4", b.x + 104, b.y + 138, { font: "Syne", size: 34, color: "#0B0B0C", align: "center", shadow: false });
+    drawText(el.ext || "MP4", b.x + 104, b.y + 134, { font: "Syne", size: 28, color: "#0B0B0C", align: "center", shadow: false });
     drawText(el.name || "reel.mp4", b.x + 196, b.y + 108, { font: "Syne", size: 58, color: "#fff", shadow: false });
     drawText(el.sub || "", b.x + 196, b.y + 160, { font: "Grotesk", size: 34, color: "#8d8d92", shadow: false });
     const [b0, b1] = el.bar || [el.t[0], el.t[0] + 1], u = ease("silk", clamp((t - b0) / (b1 - b0))), by = b.y + b.h - 70, bw = b.w - 88;
@@ -286,6 +295,13 @@ const EL = {
     const dw = img.width * r, dh = img.height * r; if (el.shadow !== false && el.radius) { c.shadowColor = "rgba(0,0,0,.45)"; c.shadowBlur = 40; c.shadowOffsetY = 16; }
     c.drawImage(img, b.x + (b.w - dw) / 2, b.y + (b.h - dh) / 2, dw, dh); c.restore();
   },
+  clip(el, t, ph) { // B-roll: a real video card. Frames arrive decoded from render.py so every frame is exact
+    const fr = CLIPS[el.src]; if (!fr || !fr.length) return; const b = boxOf(el); const img = fr[Math.min(fr.length - 1, Math.max(0, Math.floor((t - el.t[0]) * FPS + 1e-3)))]; if (!img.width) return;
+    const kb = 1 + (el.push ?? 0.05) * ease("silk", clamp((t - el.t[0]) / Math.max(.1, el.t[1] - el.t[0]))), r = Math.max(b.w / img.width, b.h / img.height) * kb, dw = img.width * r, dh = img.height * r, rad = el.radius ?? 36;
+    c.save(); applyPhase(ph, b.x + b.w / 2, b.y + b.h / 2, b.w, b.h);
+    if (rad) { c.save(); c.shadowColor = "rgba(0,0,0,.5)"; c.shadowBlur = 50; c.shadowOffsetY = 20; c.fillStyle = "#000"; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, rad); c.fill(); c.restore(); }
+    c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, rad); c.clip(); c.drawImage(img, b.x + (b.w - dw) / 2, b.y + (b.h - dh) / 2, dw, dh); c.restore();
+  },
   glow(el, t, ph) { const age = t - el.t[0]; if (age < 0) return; const u = clamp(age / (el.life ?? .6)); const r = (el.radius ?? 520) * (0.6 + ease("softLand", u) * .6); const g = c.createRadialGradient(el.x ?? W / 2, el.y ?? 900, 0, el.x ?? W / 2, el.y ?? 900, r); const col = el.color || T().accent || "#C9B6FF"; g.addColorStop(0, col + "AA"); g.addColorStop(1, col + "00"); c.save(); c.globalAlpha = (1 - u) ** 1.4; c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore(); },
   lower(el, t, ph) { // name chip: bar wipes in, text masked rise
     const A = T().accent || "#C9B6FF"; const x = el.x ?? 70, y = el.y ?? 1500; const p = ease("softLand", clamp((t - el.t[0]) / (10 * F))); const po = ease("accelExit", clamp((t - (el.t[1] - 8 * F)) / (8 * F)));
@@ -295,27 +311,34 @@ const EL = {
   text(el, t, ph) { // generic single text with in/out phases, auto-fits maxW
     const cx = el.x ?? W / 2, cy = el.y ?? 900; const txt0 = el.upper === false ? el.text : el.text.toUpperCase();
     if (!el._fit) { let sz = el.size || 100; while (sz > 30 && textW(txt0, el.font || "Strong", sz, el.track ?? 0) > (el.maxW ?? 940)) sz *= 0.96; el._fit = sz; } const fitSize = el._fit; c.save(); applyPhase(ph, cx, cy, el.w ?? 900, (el.size || 100) * 1.6);
-    drawText(el.upper === false ? el.text : el.text.toUpperCase(), cx, cy, { font: el.font || "Strong", size: fitSize, color: el.color || "#fff", align: "center", track: el.track ?? 0, stroke: el.stroke ?? 8 }); c.restore();
+    drawText(el.upper === false ? el.text : el.text.toUpperCase(), cx, cy, { font: el.font || "Strong", size: fitSize, color: el.color || "#fff", align: "center", track: el.track ?? 0, stroke: el.stroke ?? 0 }); c.restore();
   },
 };
 
-const IMGS = {};
-window.ccAssets = Promise.all(((window.MO && window.MO.elements) || []).filter((e) => e.type === "image" && e.src).map((e) => new Promise((res) => { const im = new Image(); im.onload = im.onerror = () => res(); im.src = (window.MO._assets || {})[e.src] || e.src; IMGS[e.src] = im; })));
+const IMGS = {}, CLIPS = {};
+const one = (src) => new Promise((res) => { const im = new Image(); im.onload = im.onerror = () => res(im); im.src = src; });
+const loadClips = () => Promise.all(Object.entries((window.MO && window.MO._clips) || {}).filter(([k]) => !CLIPS[k]).map(async ([k, list]) => { CLIPS[k] = await Promise.all(list.map(one)); }));
+window.ccAssets = loadClips().then(() => Promise.all(((window.MO && window.MO.elements) || []).filter((e) => e.type === "image" && e.src).map((e) => new Promise((res) => { const im = new Image(); im.onload = im.onerror = () => res(); im.src = (window.MO._assets || {})[e.src] || e.src; IMGS[e.src] = im; }))));
 window.renderAt = (t) => {
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.filter = "none"; c.globalAlpha = 1; c.globalCompositeOperation = "source-over";
   const M = window.MO;
-  for (const sc of M._scenes || []) { if (t >= sc[0] && t < sc[1] && sc[3] > 0) { c.globalAlpha = sc[3]; c.fillStyle = sc[2]; c.fillRect(0, 0, W, H); c.globalAlpha = 1; } }
-  if (M.captions) { c.save(); drawCaptions(M.captions, t); c.restore(); }
-  for (const el of M.elements || []) {
-    if (t < el.t[0] - 1e-6 || t > el.t[1] + 1e-6) continue; const fn = EL[el.type]; if (!fn) continue;
+  const draw = (el) => {
+    if (t < el.t[0] - 1e-6 || t > el.t[1] + 1e-6) return; const fn = EL[el.type]; if (!fn) return;
     c.save(); c.globalAlpha = 1; const ph = phase(el, t);
+    if (el.rot) { const b = boxOf(el), mid = ["text", "stat"].includes(el.type), rx = mid ? el.x ?? W / 2 : b.x + b.w / 2, ry = mid ? el.y ?? 900 : b.y + b.h / 2; c.translate(rx, ry); c.rotate(el.rot * Math.PI / 180); c.translate(-rx, -ry); }
     fn(el, t, ph);
     c.restore();
-  }
+  };
+  // Studio only: draw what sits behind the speaker, then punch the speaker out. render.py does this step with ffmpeg.
+  const person = window.ccPerson && window.ccPerson(); if (person) { (M.elements || []).filter((e) => e.behind).forEach(draw); c.globalCompositeOperation = "destination-out"; c.drawImage(person, 0, 0, W, H); c.globalCompositeOperation = "source-over"; }
+  for (const sc of M._scenes || []) { if (t >= sc[0] && t < sc[1] && sc[3] > 0) { c.globalAlpha = sc[3]; c.fillStyle = sc[2]; c.fillRect(0, 0, W, H); c.globalAlpha = 1; } }
+  if (M.captions) { c.save(); drawCaptions(M.captions, t); c.restore(); }
+  for (const el of M.elements || []) if (!(person && el.behind)) draw(el);
   return true;
 };
 window.ccReset = () => { CAPCACHE = null; for (const e of window.MO.elements || []) delete e._fit; };
-window.ccLoadImages = () => Promise.all((window.MO.elements || []).filter((e) => e.type === "image" && e.src && !IMGS[e.src]).map((e) => new Promise((res) => { const im = new Image(); im.onload = im.onerror = () => res(); im.src = (window.MO._assets || {})[e.src] || e.src; IMGS[e.src] = im; })));
+window.ccLoadImages = () => loadClips().then(() => Promise.all((window.MO.elements || []).filter((e) => e.type === "image" && e.src && !IMGS[e.src]).map((e) => new Promise((res) => { const im = new Image(); im.onload = im.onerror = () => res(); im.src = (window.MO._assets || {})[e.src] || e.src; IMGS[e.src] = im; }))));
 window.ccChunks = () => { if (!CAPCACHE && window.MO.captions) drawCaptions(window.MO.captions, -1); return CAPCACHE || []; };
+window.ccEase = ease;
 window.ccReady = true;
 })();

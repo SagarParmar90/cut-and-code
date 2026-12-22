@@ -7,10 +7,10 @@ words don't clip) and drops a false start when the speaker restarts the same 3+ 
 wins). Writes cut/edit.json (shots in 24 fps raw frames, ready for art direction) and cut/words.json (word timings on
 the OUTPUT timeline, for captions) plus cut/cuts.md listing every removal so a human can veto it.
 """
-import json, re
+import json
 from pathlib import Path
 
-def norm(w): return re.sub(r"[^a-z0-9']", "", w.lower())
+from motion.textutil import norm
 
 def run(a):
     from motion.cli import load_words
@@ -24,13 +24,13 @@ def run(a):
     # also catch short restarts: 'one of, one way' (same first word within 1.2 s, the earlier fragment <= 2 words)
     for j in range(1, len(words)):
         for i in range(max(0, j - 3), j - 1):
-            if toks[i] == toks[j] and toks[i] not in ('i', 'a', 'the', 'you', 'and', 'to') and words[j]['s'] - words[i]['s'] < 1.2 and all(keep[i:j]):
+            if toks[i] and toks[i] == toks[j] and toks[i] not in ('i', 'a', 'the', 'you', 'and', 'to') and words[j]['s'] - words[i]['s'] < 1.2 and all(keep[i:j]):
                 for k in range(i, j): keep[k] = False
                 log.append(f"restart {words[i]['s']:.2f}s: \"{' '.join(x['w'] for x in words[i:j])}\"")
     for j in range(len(words)):
         for i in range(max(0, j - 40), j):
             if words[j]["s"] - words[i]["s"] > 10: continue
-            if toks[i:i + 3] == toks[j:j + 3] and len(toks[i:i + 3]) == 3 and all(keep[i:j]):
+            if toks[i:i + 3] == toks[j:j + 3] and len(toks[i:i + 3]) == 3 and all(toks[i:i + 3]) and all(keep[i:j]):
                 # restart: everything from i up to j is the abandoned take
                 for k in range(i, j): keep[k] = False
                 log.append(f"false start {words[i]['s']:.2f}-{words[j]['s']:.2f}s: \"{' '.join(x['w'] for x in words[i:j])}\"")
@@ -51,6 +51,7 @@ def run(a):
             out_words.append({"w": w["w"], "s": round(t + w["s"] - a0 / 24, 3), "e": round(t + w["e"] - a0 / 24, 3)})
         t += (b0 - a0) / 24
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    if not shots: raise ValueError("The rough cut removed everything. Check the word timings before editing.")
     (out / "edit.json").write_text(json.dumps({"title": "Rough cut", "music": False, "effects": True, "tail": 10, "shots": shots}, indent=1))
     (out / "words.json").write_text(json.dumps(out_words, indent=1))
     (out / "cuts.md").write_text("# Rough-cut removals\n\n" + "\n".join("- " + x for x in log) + "\n")

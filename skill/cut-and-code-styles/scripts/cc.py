@@ -3,8 +3,60 @@
 import argparse, importlib.util, sys, os, shutil, subprocess as sp
 from pathlib import Path
 
+if os.name == "nt" and not sys.flags.utf8_mode:  # Windows defaults to a legacy code page, which breaks captions
+    sys.exit(sp.call([sys.executable, "-X", "utf8", *sys.argv]))
+
 sys.dont_write_bytecode = True
 import studio as st
+
+
+def launchers(dest, command):
+    """Double-click openers for Mac, Windows and Linux. run.py installs what is missing on first use."""
+    unix = '#!/bin/bash\nset -e\ncd "$(dirname "$0")"\nexport PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"\nexport CC_WORK="$PWD/work"\nexec python3 scripts/run.py ' + command + "\n"
+    for name in ("Open-Studio.command", "open-studio.sh"):
+        (dest / name).write_text(unix, newline="\n")
+        (dest / name).chmod(0o755)
+    (dest / "Open-Studio.bat").write_text(
+        '@echo off\r\ncd /d "%~dp0"\r\nset "CC_WORK=%~dp0work"\r\nwhere py >nul 2>nul && (py -3 scripts\\run.py ' + command + ") || (python scripts\\run.py " + command + ")\r\npause\r\n", newline="")
+
+
+def studio(video, words, plan, name, open_browser):
+    """Raw video (plus an optional plan from any chat assistant) to an open Studio, in one step."""
+    import json
+    from recipe import build
+    from motion import cli, editor
+    if video is None:
+        video = Path(input("Drag your video here and press Enter: ").strip().strip("'\"").replace("\\ ", " "))
+    st.check(video.is_file(), f"Video not found: {video}")
+    name = name or st.re.sub(r"[^a-zA-Z0-9_-]+", "-", video.stem).strip("-")[:40] or "reel"
+    st.base = st.WORK / name
+    if not st.base.exists():
+        data = json.loads(plan.read_text(encoding="utf-8-sig")) if plan else {}
+        st.check(isinstance(data, dict), "The plan must be one JSON object with edit and motion")
+        n = int(float(st.probe(video)["format"]["duration"]) * 24)
+        edit = data.get("edit") or {"title": name, "effects": False, "shots": [{"frames": [0, min(n, 24 * 180)], "name": "Take", "move": {"type": "drift", "amount": 0.04}}]}
+        motion = data.get("motion") or {"theme": {"accent": "#d4f542", "ink": "#FFFFFF", "card": "#0E0E10"}, "elements": []}
+        for key, val in dict(fps=24, sfx=True, sfxGain=0.7, finish={}, elements=[]).items():
+            motion.setdefault(key, val)
+        if words or data.get("words"):
+            timed = cli.load_words(words) if words else data["words"]
+            timed = cli.to_output_times(timed, edit)
+            motion["captions"] = {"size": 80, "chunk": 3, "y": 1400, "font": "Strong", "stroke": 6, "hero": [], **(motion.get("captions") or {}), "words": timed}
+        st.WORK.mkdir(parents=True, exist_ok=True)
+        recipe = st.WORK / f".{name}-edit.json"
+        recipe.write_text(json.dumps(edit), encoding="utf-8")
+        try:
+            build(name, video.resolve(), recipe)
+        finally:
+            recipe.unlink()
+        st.base = st.WORK / name  # build works in a temporary folder and leaves st.base there
+        if any(e.get("behind") for e in motion["elements"]):
+            cli.main(["matte", str(st.base / "source.mp4"), str(st.base / "matte.mp4")], leave=False)
+            motion["matte"] = "matte.mp4"
+        (st.base / "motion.json").write_text(json.dumps(motion, indent=1, ensure_ascii=False), encoding="utf-8")
+    else:
+        print(f"Opening the existing project {name}. Use --name for a new one.", file=sys.stderr)
+    editor.serve(st.base, st.base / "motion.json", 0, open_browser)
 
 
 def portable(dest, project):
@@ -21,7 +73,9 @@ def portable(dest, project):
         not dest.is_relative_to(src / "scripts"), "Choose a destination outside scripts"
     )
     dest.mkdir(parents=True)
-    for d in ["scripts", "references"]:
+    for d in ["scripts", "references", "assets/models", "assets/boards"]:
+        if not (src / d).is_dir():
+            continue
         shutil.copytree(
             src / d, dest / d, ignore=shutil.ignore_patterns("__pycache__", "*.pyc")
         )
@@ -43,6 +97,7 @@ def portable(dest, project):
             "masks",
             "assets",
             "motion.json",
+            "matte.mp4",
             "words.json",
         ]:
             f = st.base / fname
@@ -50,20 +105,8 @@ def portable(dest, project):
                 shutil.copytree(f, target / fname)
             elif f.is_file():
                 shutil.copy2(f, target / fname)
-        launch = dest / "Open-Reel.command"
-        launch.write_text(
-            '#!/bin/bash\nset -e\ncd "$(dirname "$0")"\nexport PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"\nunset CC_WORK\npython3 scripts/cc.py serve '
-            + project
-            + "\n"
-        )
-        launch.chmod(0o755)
-        if (st.base / "motion.json").is_file():
-            ed = dest / "Open-Editor.command"
-            ed.write_text(
-                '#!/bin/bash\nset -e\ncd "$(dirname "$0")"\nexport PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"\nexport CC_WORK="$PWD/work"\npython3 scripts/cc.py motion editor '
-                + project + ' --motion "work/' + project + '/motion.json"\n'
-            )
-            ed.chmod(0o755)
+        has_motion = (st.base / "motion.json").is_file()
+        launchers(dest, f'motion editor {project} --motion work/{project}/motion.json' if has_motion else f"serve {project}")
     print(dest)
 
 
@@ -75,7 +118,7 @@ def main():
         import dnaplan
         sys.argv = ["dnaplan"] + sys.argv[2:]
         return dnaplan.main()
-    commands = {"styles", "start", "analyze", "build", "preview", "render", "handoff", "doctor", "verify"}
+    commands = {"studio", "styles", "start", "analyze", "build", "preview", "render", "handoff", "doctor", "verify"}
     if len(sys.argv) > 1 and sys.argv[1] in [
         "serve",
         "new",
@@ -99,6 +142,12 @@ def main():
             parser.add_argument("--skip-transcript", action="store_true")
         if key in ["analyze", "build", "start"]:
             parser.add_argument("--video", type=Path, required=True)
+        if key == "studio":
+            parser.add_argument("--video", type=Path, help="Raw video. Asks when left out")
+            parser.add_argument("--words", type=Path, help="words.json or .srt timed to the raw video")
+            parser.add_argument("--plan", type=Path, help="JSON plan written by a chat assistant (see references/web-chat.md)")
+            parser.add_argument("--name")
+            parser.add_argument("--no-open", action="store_true")
         if key in ["build", "preview", "render", "verify"]:
             parser.add_argument("project")
         if key in ["analyze", "handoff", "start"]:
@@ -122,7 +171,9 @@ def main():
             st.re.fullmatch("[a-zA-Z0-9_-]+", a.project), "Use a simple project name"
         )
         st.base = st.WORK / a.project
-    if a.action == "styles":
+    if a.action == "studio":
+        studio(a.video, a.words, a.plan, a.name, not a.no_open)
+    elif a.action == "styles":
         import styles
         print(st.dump(styles.resolve(a.choice)) if a.choice else styles.menu())
     elif a.action == "start":

@@ -1,11 +1,11 @@
-"""Local Figma-style timeline editor for one reel.
+"""Cut & Code Studio: the local timeline app for one reel.
 
   cc.py motion editor PROJECT --motion path/to/motion.json [--port 0] [--no-open]
 
-Serves on 127.0.0.1 only, with a random token in the URL. The preview canvas runs the SAME motion.js the
-renderer uses, so what you see is what renders. Edits (captions, colours, fonts, timing, logo/brand assets)
-save back to motion.json (previous version kept as motion.json.bak-<time>). "Render preview" writes a 540p
-preview; "Export final" renders 1080p and only runs after you tick the approval box.
+Serves on 127.0.0.1 only, with a random token in the URL. The stage runs the SAME motion.js the renderer uses, so
+what you see is what renders. It stays in step with coding agents: when an agent rewrites motion.json on disk, the
+open Studio shows the new layers and logs them. `motion note PROJECT "text" --by NAME` adds a line to that log.
+Saves keep the previous version in history/. "Export final" renders 1080p only after the approval box is ticked.
 """
 import json, mimetypes, os, re, secrets, shutil, sys, threading, time, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -15,34 +15,85 @@ from urllib.parse import urlparse, parse_qs
 HERE = Path(__file__).parent
 
 
+def note(project_dir, by, text, at=None):
+    row = {"ts": round(time.time(), 2), "by": str(by)[:40], "text": str(text)[:300], **({"at": round(at, 2)} if at is not None else {})}
+    with open(Path(project_dir) / "activity.jsonl", "a", encoding="utf-8") as f: f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def activity(project_dir, last=200):
+    f = Path(project_dir) / "activity.jsonl"; out = []
+    if f.is_file():
+        for line in f.read_text(encoding="utf-8").splitlines()[-last:]:
+            try: out.append(json.loads(line))
+            except ValueError: continue  # a half-written line from an agent
+    return out
+
+
+def peaks(video, per_second=30):
+    """Voice waveform for the timeline: one 0..1 peak per slice."""
+    import numpy as np, subprocess as sp
+    raw = sp.run(["ffmpeg", "-v", "error", "-i", str(video), "-map", "0:a:0?", "-ac", "1", "-ar", "6000", "-f", "s16le", "pipe:1"], capture_output=True).stdout
+    x = np.abs(np.frombuffer(raw, "<i2").astype(np.float32)); k = 6000 // per_second
+    if len(x) < k: return []
+    p = x[: len(x) // k * k].reshape(-1, k).max(1)
+    return [round(float(v), 2) for v in (p / max(1.0, p.max())) ** .7]
+
+
 def serve(project_dir, motion_path, port=0, open_browser=True):
     from motion import render as R
     token = secrets.token_urlsafe(12)
-    state = {"job": None, "log": "", "last": None}
+    state = {"job": None, "log": "", "last": None, "base": project_dir / "source.mp4", "peaks": None}
     assets_dir = motion_path.parent / "assets"
 
     def page():
-        h = (HERE / "web" / "editor.html").read_text()
-        return (h.replace("/*FONTS*/", R.fonts_css()).replace("/*MOTIONJS*/", (HERE / "web" / "motion.js").read_text())
-                 .replace("/*EDITORJS*/", (HERE / "web" / "editor.js").read_text()))
+        h = (HERE / "web" / "editor.html").read_text(encoding="utf-8")
+        return (h.replace("/*TOKENS*/", (HERE / "web" / "studio-tokens.css").read_text(encoding="utf-8")).replace("/*FONTS*/", R.fonts_css()).replace("/*MOTIONJS*/", (HERE / "web" / "motion.js").read_text(encoding="utf-8"))
+                 .replace("/*EDITORJS*/", (HERE / "web" / "editor.js").read_text(encoding="utf-8")))
 
     def scenes():
-        proj = json.loads((project_dir / "project.json").read_text()); t0, out = 0.0, []
+        proj = json.loads((project_dir / "project.json").read_text(encoding="utf-8")); t0, out = 0.0, []
         for sc in proj["scenes"]:
             out.append([t0, t0 + sc["duration"], sc.get("bg", "#000000"), sc.get("shade", 0), sc.get("name", "")]); t0 += sc["duration"]
         return out, proj["duration"]
 
     def run_render(final):
         try:
-            state["log"] = "rendering…"
-            proj = json.loads((project_dir / "project.json").read_text()); m = json.loads(motion_path.read_text())
+            state["log"] = "rendering…"; note(project_dir, "Studio", "rendering the final export" if final else "rendering a preview")
+            proj = json.loads((project_dir / "project.json").read_text(encoding="utf-8")); m = json.loads(motion_path.read_text(encoding="utf-8"))
             rev = R.revision(proj, m)
             out = R.render(project_dir, motion_path, 1080 if final else 540, rev if final else None)
             state["last"] = str(out); state["log"] = ("final export: " if final else "preview: ") + str(out)
+            note(project_dir, "Studio", ("final export ready: " if final else "preview ready: ") + str(out))
         except BaseException as e:
-            state["log"] = "render failed: " + str(e)
+            state["log"] = "render failed: " + str(e); note(project_dir, "Studio", state["log"])
         finally:
             state["job"] = None
+
+    def stamp(): return str(motion_path.stat().st_mtime_ns)
+
+    def check():
+        from types import SimpleNamespace
+        from motion import cli
+        ep = project_dir / "recipe.json"; tmp = None
+        if ep.is_file():  # a style-based recipe keeps defaults elsewhere: lint the expanded one
+            from styles import expand
+            tmp = project_dir / ".check.json"; tmp.write_text(json.dumps(expand(json.loads(ep.read_text(encoding="utf-8")))[0]))
+        try: issues, warn = cli.lint_issues(SimpleNamespace(motion=str(motion_path), edit=str(tmp) if tmp else None, video=str(project_dir / "source.mp4")))
+        finally:
+            if tmp: tmp.unlink()
+        return {"issues": issues, "warnings": warn}
+
+    def sounds():
+        from motion import sfx as S
+        from styles import expand
+        ep = project_dir / "recipe.json"
+        return S.events_from(json.loads(motion_path.read_text(encoding="utf-8")), expand(json.loads(ep.read_text(encoding="utf-8")))[0] if ep.is_file() else None)
+
+    def draw_engine():  # reels with engine cards: show them on the stage too, once they are drawn
+        try:
+            base = R.engine_base(project_dir, json.loads((project_dir / "project.json").read_text(encoding="utf-8")))
+            if base != state["base"]: state["base"] = base; note(project_dir, "Studio", "cards drawn, stage updated")
+        except BaseException as e: note(project_dir, "Studio", f"could not draw the engine cards on the stage: {e}")
 
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a): pass
@@ -84,26 +135,44 @@ def serve(project_dir, motion_path, port=0, open_browser=True):
             if not self.authed(): return self.ok({"error": "forbidden"}, code=403)
             u = urlparse(self.path)
             if u.path == "/": return self.ok(page(), "text/html; charset=utf-8")
-            if u.path == "/video": return self.file(project_dir / "source.mp4")
+            if u.path == "/video": return self.file(state["base"])
             if u.path == "/motion":
-                sc, dur = scenes(); m = json.loads(motion_path.read_text())
+                sc, dur = scenes(); m = json.loads(motion_path.read_text(encoding="utf-8"))
                 m = R.with_assets(m, motion_path.parent)
-                return self.ok({"motion": m, "scenes": sc, "duration": dur, "project": project_dir.name})
+                return self.ok({"motion": m, "scenes": sc, "duration": dur, "project": project_dir.name, "stamp": stamp(), "matte": bool(m.get("matte")),
+                                "path": motion_path.name})
+            if u.path == "/matte":
+                m = json.loads(motion_path.read_text(encoding="utf-8")); f = motion_path.parent / m["matte"] if m.get("matte") else None
+                return self.file(f) if f and f.is_file() else self.ok({"error": "no matte"}, code=404)
+            if u.path == "/peaks":
+                if state["peaks"] is None: state["peaks"] = peaks(project_dir / "source.mp4")
+                return self.ok(state["peaks"])
+            if u.path == "/sounds": return self.ok(sounds())
+            if u.path == "/check":
+                try: return self.ok(check())
+                except Exception as e: return self.ok({"issues": [f"the check itself failed: {e}"], "warnings": []})
+            if u.path == "/pulse": return self.ok({"stamp": stamp(), "video": state["base"].name, "busy": bool(state["job"]), "log": activity(project_dir)})
             if u.path == "/status": return self.ok({"busy": bool(state["job"]), "log": state["log"], "last": bool(state["last"])})
             if u.path == "/last" and state["last"]: return self.file(Path(state["last"]))
             return self.ok({"error": "not found"}, code=404)
 
         def do_POST(self):
             if not self.authed(): return self.ok({"error": "forbidden"}, code=403)
-            u = urlparse(self.path); n = int(self.headers.get("Content-Length", 0)); data = self.rfile.read(n) if n else b""
+            u = urlparse(self.path); n = int(self.headers.get("Content-Length", 0))
             if n > 40_000_000: return self.ok({"error": "too large"}, code=413)
+            data = self.rfile.read(n) if n else b""
             if u.path == "/motion":
-                m = json.loads(data); m.pop("_assets", None); m.pop("_scenes", None)
+                if self.headers.get("X-CC-Stamp") not in (None, stamp()): return self.ok({"error": "An agent changed this file since you opened it", "conflict": True}, code=409)
+                try: m = json.loads(data)
+                except ValueError as e: return self.ok({"error": f"not valid JSON: {e}"}, code=400)
+                if not isinstance(m, dict): return self.ok({"error": "expected a motion object"}, code=400)
+                for k in ("_assets", "_scenes", "_clips"): m.pop(k, None)
                 for e in m.get("elements", []): e.pop("_fit", None)
-                bak = motion_path.with_name(motion_path.name + ".bak-" + time.strftime("%H%M%S")); shutil.copyfile(motion_path, bak)
-                motion_path.write_text(json.dumps(m, indent=1))
-                proj = json.loads((project_dir / "project.json").read_text())
-                return self.ok({"saved": str(motion_path), "revision": R.revision(proj, m)})
+                hist = project_dir / "history"; hist.mkdir(exist_ok=True)
+                shutil.copyfile(motion_path, hist / f"motion-{time.strftime('%Y%m%d-%H%M%S')}.json")
+                tmp = motion_path.with_suffix(".tmp"); tmp.write_text(json.dumps(m, indent=1, ensure_ascii=False), encoding="utf-8"); os.replace(tmp, motion_path)
+                proj = json.loads((project_dir / "project.json").read_text(encoding="utf-8"))
+                return self.ok({"saved": str(motion_path), "revision": R.revision(proj, m), "stamp": stamp()})
             if u.path == "/upload":
                 name = re.sub(r"[^A-Za-z0-9._-]", "_", parse_qs(u.query).get("name", ["asset.png"])[0])[-60:]
                 if not data.startswith((b"\x89PNG", b"\xff\xd8\xff", b"<svg", b"<?xml", b"RIFF")): return self.ok({"error": "PNG, JPEG, WebP or SVG only"}, code=400)
@@ -120,6 +189,8 @@ def serve(project_dir, motion_path, port=0, open_browser=True):
     srv = ThreadingHTTPServer(("127.0.0.1", port), H)
     url = f"http://127.0.0.1:{srv.server_port}/?k={token}"
     print(json.dumps({"editor": url, "project": str(project_dir), "motion": str(motion_path)}), flush=True)
+    note(project_dir, "Studio", "opened")
+    threading.Thread(target=draw_engine, daemon=True).start()
     if open_browser:
         try: webbrowser.open(url)
         except Exception: pass
