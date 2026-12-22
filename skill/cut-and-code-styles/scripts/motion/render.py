@@ -108,17 +108,17 @@ def render(project_dir, motion_path, width=540, approved=None):
     base = engine_base(project_dir, proj, approved)
     has_layers = base.name != "source.mp4"  # engine layers are drawn first, at full width
     if not has_layers: motion = {**motion, "_scenes": scs}
-    rear = [e for e in motion.get("elements", []) if e.get("behind")]
+    rear, rear_caps = behind(motion)
     mp = matte_path(motion, motion_path)
     fin = finish_filter(motion.get("finish", {}))
     scale = f",scale={width}:-2:flags=lanczos" if width != 1080 else ""
     rear_in = []
-    if rear:
+    if rear or rear_caps:
         import tempfile as _tf
         rdir = Path(_tf.mkdtemp(prefix="ccrear"))
-        rm = {**motion, "captions": None, "_scenes": [], "elements": rear}
+        rm = {**motion, "captions": motion["captions"] if rear_caps else None, "_capPass": "rear", "_scenes": [], "elements": rear}
         blank = None
-        for i, png in enumerate(overlay_frames(rm, n, rdir, only=lambda t: any(e["t"][0] - .05 <= t <= e["t"][1] + .05 for e in rear))):
+        for i, png in enumerate(overlay_frames(rm, n, rdir, only=lambda t: rear_caps or any(e["t"][0] - .05 <= t <= e["t"][1] + .05 for e in rear))):
             if png is None:
                 if blank is None:
                     import cv2, numpy as _np
@@ -126,7 +126,7 @@ def render(project_dir, motion_path, width=540, approved=None):
                 png = blank
             (rdir / f"{i:05d}.png").write_bytes(png)
         rear_in = ["-framerate", "24", "-i", str(rdir / "%05d.png"), "-i", str(mp)]
-    front = {**motion, "elements": [e for e in motion.get("elements", []) if not e.get("behind")]}
+    front = {**motion, "_capPass": "front", "elements": [e for e in motion.get("elements", []) if not e.get("behind")]}
     # inputs: 0 base video, 1 front overlay pipe, 2 sfx wav (optional), then rear frames + matte (optional)
     sfx_in, amap, acodec = [], ["-map", "0:a:0"], ["-c:a", "copy"]
     if motion.get("sfx", True):
@@ -140,7 +140,7 @@ def render(project_dir, motion_path, width=540, approved=None):
         sfx_in = ["-i", str(out_dir / "motion-sfx.wav")]
         amap, acodec = ["-map", "[a]"], ["-c:a", "aac", "-b:a", "192k"]
     k = 2 + len(sfx_in) // 2
-    if rear:
+    if rear or rear_caps:
         vf = (f"[{k + 1}:v]scale=1080:1920,format=gray,negate[mi];[{k}:v]format=rgba,split[r1][r2];[r1]alphaextract[ra];[ra][mi]blend=all_mode=multiply[na];"
               f"[r2][na]alphamerge[rr];[0:v][rr]overlay=0:0:format=auto[b0];[1:v]format=rgba[o];[b0][o]overlay=0:0:format=auto:shortest=1")
     else:
@@ -177,9 +177,13 @@ def engine_base(project_dir, proj, approved=None):
     return out
 
 
+def behind(motion):
+    return [e for e in motion.get("elements", []) if e.get("behind")], bool((motion.get("captions") or {}).get("behind"))
+
+
 def matte_path(motion, motion_path):
-    if not any(e.get("behind") for e in motion.get("elements", [])): return None
-    if not motion.get("matte"): raise ValueError("Elements with behind:true need a top-level \"matte\" video (cc.py motion matte)")
+    if not any(behind(motion)): return None
+    if not motion.get("matte"): raise ValueError("Elements or captions with behind need a top-level \"matte\" video (cc.py motion matte)")
     f = Path(motion["matte"]) if Path(motion["matte"]).is_absolute() else Path(motion_path).parent / motion["matte"]
     if not f.is_file(): raise ValueError(f"Matte video not found: {f}")
     return f
@@ -207,11 +211,11 @@ def board(project_dir, motion_path, out, times=None):
     n = round(proj["duration"] * 24); want = {round(t * 24) for t in times}
     tiles = []
     pick = lambda t: round(t * 24) in want
-    els = motion.get("elements", []); rear = [e for e in els if e.get("behind")]; under = {}
+    els = motion.get("elements", []); rear, rear_caps = behind(motion); under = {}
     with tempfile.TemporaryDirectory() as td:
-        if rear:
-            under = {k: png for k, png in enumerate(overlay_frames({**motion, "captions": None, "_scenes": [], "elements": rear}, n, Path(td), only=pick)) if png}
-        for k, png in enumerate(overlay_frames({**motion, "elements": [e for e in els if not e.get("behind")]}, n, Path(td), only=pick)):
+        if rear or rear_caps:
+            under = {k: png for k, png in enumerate(overlay_frames({**motion, "captions": motion["captions"] if rear_caps else None, "_capPass": "rear", "_scenes": [], "elements": rear}, n, Path(td), only=pick)) if png}
+        for k, png in enumerate(overlay_frames({**motion, "_capPass": "front", "elements": [e for e in els if not e.get("behind")]}, n, Path(td), only=pick)):
             if png is None: continue
             img = grab(base, k, "bgr24", 3)
             if k in under: img = over(img, under[k], 1 - grab(mp, k, "gray", 1) / 255)

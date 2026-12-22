@@ -160,7 +160,8 @@ def lint_issues(a):
     cap = m.get("captions")
     if cap:
         if not cap.get("words"): issues.append("captions: no word timings (hard rule: no speech timing, no text)")
-        if not (900 <= cap.get("y", 1370) <= 1520): issues.append("captions: y outside 900-1520")
+        low = 260 if cap.get("behind") is True and "y" not in cap.get("behindStyle", {}) else 900  # behind the speaker, captions belong at head height
+        if not (low <= cap.get("y", 1370) <= 1520): issues.append(f"captions: y outside {low}-1520")
         if len(cap.get("hero", [])) > max(3, len(cap["words"]) // 10): warn.append("captions: too many hero words; emphasis is spent, not spread")
     if edit:
         rows = shot_table(edit)

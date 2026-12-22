@@ -98,6 +98,13 @@ class Craft(unittest.TestCase):
         self.assertNotIn("covers the speaker's face", self.issues([{**el, "behind": True}], faces=face))
 
 
+    def test_captions_behind_do_not_collide_with_graphics(self):
+        el = {"type": "steps", "t": [1, 9], "y": 1100, "h": 400, "title": "x", "items": [{"label": "a", "at": 1}], "why": "x"}
+        self.assertIn("captions run through it", self.issues([el]))
+        both = craft.check({"elements": [el], "captions": {**self.cap, "behind": True}}, 20)[0]
+        self.assertNotIn("captions run through it", " | ".join(both))
+
+
 class Build(Case):
     def test_studio_project_from_a_chat_plan(self):
         """Edit that runs past the file, a speaker card, and Studio serving only with its token."""

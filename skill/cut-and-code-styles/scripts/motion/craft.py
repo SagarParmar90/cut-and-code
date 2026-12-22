@@ -95,7 +95,10 @@ def check(motion, duration=None, edit_rows=None, faces=None):
                 issues.append(f"{_name(i, a)} and {_name(j, b)} cover each other for {both:.1f}s. Move one, or set \"over\": true if it is a deliberate stack")
         if cap.get("words"):
             size = cap.get("size", 92)
+            back = cap.get("behind")
             for w in cap["words"]:
+                if back is True or any(s <= w["s"] < e for s, e in back or []):
+                    continue  # behind the speaker, so behind the graphics too
                 if not a["t"][0] + .1 < w["s"] < a["t"][1] - .1 or any(s <= w["s"] < e for s, e in cap.get("skip", [])):
                     continue
                 y = next((v for s, e, v in cap.get("yAt", []) if s <= w["s"] < e), cap.get("y", 1360))

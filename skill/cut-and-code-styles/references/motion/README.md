@@ -57,7 +57,7 @@ Every element: `t:[in,out]`, `in`, `out`, `why`, optional `inDur`, `outDur`, `in
 | `clip` | talks about something that was filmed | `src` (your own B-roll), `from`, `x,y,w,h,radius` |
 | `image` | shows a logo, screenshot, product | `src` (relative to motion.json), `fit`, `radius`, `push` (Ken Burns) |
 
-Captions (`captions`): word-by-word, words land from oversize with a blur and settle, the active word gets a small punch (`activePunch`), hero words switch to `heroFont`/accent (optional `heroBox` highlighter), chunks exit by accelerating away before the next chunk. `chunk`, `gap`, `y`, `yAt:[[t0,t1,y]]`, `skip:[[t0,t1]]` (card windows), `upper`, `stroke`, `activeColor`.
+Captions (`captions`): word-by-word, words land from oversize with a blur and settle, the active word gets a small punch (`activePunch`), hero words switch to `heroFont`/accent (optional `heroBox` highlighter), chunks exit by accelerating away before the next chunk. `chunk`, `gap`, `y`, `yAt:[[t0,t1,y]]`, `skip:[[t0,t1]]` (card windows), `behind: true` or `behind:[[t0,t1]]` (caption groups that start in a window sit behind the speaker: needs the matte. Give those groups their own look with `behindStyle: {"size": 230, "chunk": 1, "y": 420, "maxW": 1040, "stroke": 0}`; keep `y` near the top of the head so most of each word stays readable), `upper`, `stroke`, `activeColor`.
 
 ## Motion rules (from LottieFiles motion-design-skill, motionmaxxing, GSAP skills)
 1. Land decelerates (softLand / snapSettle), leave accelerates (accelExit). Median move ≈ 10 frames; text entries 6–12 f.

@@ -55,7 +55,7 @@ async function load(first) {
 }
 let person_c = null, person_t = -1;
 function person() { // speaker cut-out for type behind them, from the matte video
-  if (!mv.videoWidth || !M.elements.some((e) => e.behind && v.currentTime >= e.t[0] - .1 && v.currentTime <= e.t[1] + .1)) return null;
+  if (!mv.videoWidth || !((M.captions || {}).behind || M.elements.some((e) => e.behind && v.currentTime >= e.t[0] - .1 && v.currentTime <= e.t[1] + .1))) return null;
   if (v.paused && Math.abs(mv.currentTime - v.currentTime) > .02 && !mv.seeking) mv.currentTime = v.currentTime;
   if (!v.paused && (mv.paused || Math.abs(mv.currentTime - v.currentTime) > .12)) { mv.currentTime = v.currentTime; mv.play().catch(() => {}); } if (v.paused && !mv.paused) mv.pause();
   if (!person_c) { person_c = document.createElement("canvas"); person_c.width = 270; person_c.height = 480; }
@@ -131,7 +131,7 @@ function inspect() {
   const I = $("insp"); if (!sel) { I.innerHTML = '<h4>Motion</h4><p class="empty">Pick a layer, or click something on the stage.</p>'; return; }
   if (sel === M.captions) {
     const c = sel; c.hero = c.hero || [];
-    I.innerHTML = "<h4>Captions</h4>" + num("Height", c, "y", 900, 1520, 5, 1360) + num("Size", c, "size", 40, 140, 1, 92) + num("Words shown", c, "chunk", 1, 6, 1, 3) + sel_("Font", c, "font", FONTS, "Strong") + sel_("Key font", c, "heroFont", FONTS, "Strong") + num("Key size", c, "heroScale", 1, 2, .02, 1.28) + num("Outline", c, "stroke", 0, 20, 1, 10) + yes("Capitals", c, "upper", true) + col("Spoken word", c, "activeColor", "#ffffff") + col("Key box", c, "heroBox", "#ffffff") +
+    I.innerHTML = "<h4>Captions</h4>" + num("Height", c, "y", 260, 1520, 5, 1360) + num("Size", c, "size", 40, 140, 1, 92) + num("Words shown", c, "chunk", 1, 6, 1, 3) + sel_("Font", c, "font", FONTS, "Strong") + sel_("Key font", c, "heroFont", FONTS, "Strong") + num("Key size", c, "heroScale", 1, 2, .02, 1.28) + num("Outline", c, "stroke", 0, 20, 1, 10) + yes("Capitals", c, "upper", true) + (Array.isArray(c.behind) ? "" : yes("Behind me", c, "behind", false)) + col("Spoken word", c, "activeColor", "#ffffff") + col("Key box", c, "heroBox", "#ffffff") +
       f("Key words", `<input id=hw value="${esc(c.hero.join(", "))}">`) + "<h4>Words <span>text, start, end</span></h4><div id=words></div>";
     $("hw").onchange = (e) => { snap(); c.hero = e.target.value.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean); delete c.heroAuto; changed(false); };
     const W = $("words"); c.words.forEach((w, i) => { const d = document.createElement("div"); d.dataset.i = i; d.innerHTML = `<input value="${esc(w.w)}" aria-label="Word"><input type=number step=0.01 value=${w.s} aria-label="Start"><input type=number step=0.01 value=${w.e} aria-label="End">`;

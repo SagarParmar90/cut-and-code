@@ -97,6 +97,7 @@ const isHero = (w, cfg) => (cfg.hero || []).some((h) => bare(w.w) === bare(h));
 function layoutChunk(ch, cfg) {
   const size = cfg.size || 92, track = cfg.track ?? 1, maxW = cfg.maxW || 940, font = cfg.font || "Strong";
   const items = ch.map((w) => { const hero = isHero(w, cfg); const sz = hero ? size * (cfg.heroScale || 1.28) : size; const txt = (cfg.upper === false ? w.w : w.w.toUpperCase()); return { w, hero, sz, txt, font: hero && cfg.heroFont ? cfg.heroFont : font, tw: textW(txt, hero && cfg.heroFont ? cfg.heroFont : font, sz, track) }; });
+  items.forEach((it) => { if (it.tw > maxW) { it.sz *= maxW / it.tw; it.tw = maxW; } }); // one long word never runs off the frame
   const boxPad = cfg.heroBox ? 16 : 0; items.forEach((it) => { it.pad = it.hero ? boxPad : 0; it.tw += it.pad * 2; });
   const space = size * 0.3 + (cfg.stroke ?? 10) * 0.6; const lines = []; let line = [], lw = 0;
   for (const it of items) { const add = (line.length ? space : 0) + it.tw; if (line.length && lw + add > maxW) { lines.push({ it: line, w: lw }); line = []; lw = 0; } lw += (line.length ? space : 0) + it.tw; line.push(it); }
@@ -104,12 +105,19 @@ function layoutChunk(ch, cfg) {
   return { lines, space, size, track };
 }
 let CAPCACHE = null;
-function drawCaptions(cfg, t) {
-  if (!CAPCACHE) { const chunks = chunkWords(cfg.words, cfg); CAPCACHE = chunks.map((ch, i) => ({ ch, lay: layoutChunk(ch, cfg), s: ch[0].s, e: Math.max(ch[ch.length - 1].e, ch[0].s + 0.25) })); }
+// captions.behind: true, or [[from, to], ...] windows whose caption groups sit behind the speaker
+const inRear = (cfg, w) => cfg.behind === true || (Array.isArray(cfg.behind) && cfg.behind.some(([a, b]) => w.s >= a - .02 && w.s < b));
+// captions.behindStyle overrides size, y, chunk, font and so on for those groups only
+function capGroups(cfg) {
+  const make = (words, o, rear) => chunkWords(words, o).map((ch) => ({ ch, cfg: o, rear, lay: layoutChunk(ch, o), s: ch[0].s, e: Math.max(ch[ch.length - 1].e, ch[0].s + 0.25) }));
+  const back = cfg.words.filter((w) => inRear(cfg, w)); if (!back.length) return make(cfg.words, cfg, false);
+  return [...make(back, { ...cfg, yAt: [], ...(cfg.behindStyle || {}) }, true), ...make(cfg.words.filter((w) => !inRear(cfg, w)), cfg, false)].sort((x, y) => x.s - y.s);
+}
+function drawCaptions(capCfg, t, pass) { // pass: "rear", "front", or undefined for all
+  if (!CAPCACHE) CAPCACHE = capGroups(capCfg);
   const A = T().accent || "#C9B6FF", INK = T().ink || "#FFFFFF";
-  const lh = (cfg.size || 92) * 1.08;
   for (let ci = 0; ci < CAPCACHE.length; ci++) {
-    const ck = CAPCACHE[ci], next = CAPCACHE[ci + 1];
+    const ck = CAPCACHE[ci], next = CAPCACHE[ci + 1]; if (pass && (pass === "rear") !== ck.rear) continue; const cfg = ck.cfg, lh = (cfg.size || 92) * 1.08;
     const outD = cfg.outDur ?? 5 * F; const hold = cfg.hold ?? 0.12;
     const nextSkip = Math.min(...(cfg.skip || []).map(([a]) => a).filter((a) => a > ck.s), 1e9);
     let end = Math.min(ck.e + hold, (next ? next.s : 1e9) - outD, nextSkip - outD); end = Math.max(end, ck.e - 0.02);
@@ -330,9 +338,9 @@ window.renderAt = (t) => {
     c.restore();
   };
   // Studio only: draw what sits behind the speaker, then punch the speaker out. render.py does this step with ffmpeg.
-  const person = window.ccPerson && window.ccPerson(); if (person) { (M.elements || []).filter((e) => e.behind).forEach(draw); c.globalCompositeOperation = "destination-out"; c.drawImage(person, 0, 0, W, H); c.globalCompositeOperation = "source-over"; }
+  const person = window.ccPerson && window.ccPerson(); if (person) { if (M.captions) { c.save(); drawCaptions(M.captions, t, "rear"); c.restore(); } (M.elements || []).filter((e) => e.behind).forEach(draw); c.globalCompositeOperation = "destination-out"; c.drawImage(person, 0, 0, W, H); c.globalCompositeOperation = "source-over"; }
   for (const sc of M._scenes || []) { if (t >= sc[0] && t < sc[1] && sc[3] > 0) { c.globalAlpha = sc[3]; c.fillStyle = sc[2]; c.fillRect(0, 0, W, H); c.globalAlpha = 1; } }
-  if (M.captions) { c.save(); drawCaptions(M.captions, t); c.restore(); }
+  if (M.captions) { c.save(); drawCaptions(M.captions, t, M._capPass || (person ? "front" : undefined)); c.restore(); }
   for (const el of M.elements || []) if (!(person && el.behind)) draw(el);
   return true;
 };
