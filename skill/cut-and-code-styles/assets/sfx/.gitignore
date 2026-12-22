@@ -1,0 +1,5 @@
+# Licensed sounds: fine inside videos, not to be redistributed as raw files.
+*.wav
+*.mp3
+pack.json
+cuts.json

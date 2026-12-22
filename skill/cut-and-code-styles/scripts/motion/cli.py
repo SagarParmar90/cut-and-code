@@ -77,7 +77,7 @@ def take_over_text(edit):
 
 def plan(a):
     import styles
-    a.style = styles.resolve(a.style)["id"]  # number, name, old name or tag
+    a.style = styles.resolve(a.style or styles.DEFAULT)["id"]  # number, name, old name or tag
     profiles = json.loads((REF / "profiles.json").read_text())
     prof = json.loads(json.dumps(profiles[a.style])); brand = {}
     if a.brand:  # brand kit overrides: {"accent","ink","card","captionFont","heroFont","logo"}
@@ -94,13 +94,23 @@ def plan(a):
     rows = shot_table(edit)
     if words and words[-1]["s"] > rows[-1][1] + .5:
         raise ValueError(f"Word times run to {words[-1]['s']:.1f}s but the edit is {rows[-1][1]:.1f}s long, so captions would drift. Use the words.json that `dna plan` or `motion roughcut` wrote next to edit.json")
+    house = prof.get("director") == "house"
+    if house:  # room after the last word for the end card
+        edit["tail"] = max(edit.get("tail", 0), 40)
     cards = [[round(t0, 3), round(t1, 3)] for t0, t1, s in rows if s.get("shade", 0) >= .9]
     hero = [norm(h) for h in a.hero.split(",") if norm(h)] if a.hero else auto_hero(words, max(2, int(rows[-1][1] / 4)))
     cap = {**prof["captions"], "words": words, "hero": hero, "skip": cards}
     if not a.hero: cap["heroAuto"] = True
     title_font = brand.get("titleFont", brand.get("heroFont", prof["captions"].get("heroFont", "Italic")))
     els = []
-    if a.title or hook:
+    if house:
+        from motion import director
+        cap["breaks"] = [round(t0, 3) for t0, _, _ in rows[1:]]
+        els = director.direct(words, rows, set(hero), STOP, rows[-1][1] + edit["tail"] / 24, a.title, brand.get("line", prof.get("line") if not a.brand else None))
+        if a.brand:
+            for e in els:
+                if e["type"] == "endcard": e.update(word=brand.get("name", ""), handle=brand.get("handle", ""))
+    elif a.title or hook:
         lines = [{"text": x.strip()} for x in (a.title or hook).split("|")]
         if len(lines) > 1: lines[-1].update(font=title_font, size=140, accent=True)
         first = rows[1][0] if len(rows) > 1 else 3.0
@@ -109,14 +119,16 @@ def plan(a):
         else: els[-1]["todo"] = "write the hook in the speaker's sharpest words (--title \"line|BIG WORD\")"
     for t0, t1, s in rows:  # every card entrance gets a transition, every card a placeholder the agent must art-direct
         if s.get("shade", 0) >= .9 and t0 > 0:
-            if prof["transition"] == "wipe": els.append({"type": "wipe", "t": [round(t0 - .25, 2), round(t0 + .25, 2)], "color": prof["theme"].get("accent")})
+            if house: pass
+            elif prof["transition"] == "wipe": els.append({"type": "wipe", "t": [round(t0 - .25, 2), round(t0 + .25, 2)], "color": prof["theme"].get("accent")})
             elif prof["transition"] == "glow": els.append({"type": "glow", "t": [round(t0, 2), round(t0 + .8, 2)]})
-            if s.get("layers"): continue  # the engine already draws this card
+            if s.get("layers") or house: continue  # the engine already draws this card
             spoken = " ".join(w["w"] for w in words if t0 <= w["s"] < t1)
             els.append({"type": "text", "t": [round(t0 + .05, 2), round(t1, 2)], "text": spoken[:40] or "TODO", "size": 110, "y": 900, "in": "pop-oversize", "out": "accel-up", "todo": "art-direct: replace with stat/grid/bars/arrow that SHOWS this line"})
     if brand.get("logo"):
         els.append({"type": "image", "src": brand["logo"], "t": [0.0, round(rows[-1][1], 2)], "x": 820, "y": 110, "w": 180, "h": 180, "fit": "contain", "push": 0, "in": "pop-oversize", "out": "cut", "why": "logo holds to the last frame"})
     motion = {"fps": 24, "style": a.style, "theme": prof["theme"], "captions": cap, "elements": els, "finish": prof["finish"], "sfx": True, "sfxGain": .7}
+    if any(e.get("behind") for e in els): motion["matte"] = "matte.mp4"  # motion matte writes it after the build
     Path(a.out).write_text(json.dumps(motion, indent=1, ensure_ascii=False), encoding="utf-8")
     if a.camera:  # fill moves on talking shots that have none, rhythm from the profile
         rhythm = prof["camera"]["rhythm"]; amt = prof["camera"]["amount"]; k = 0; zend = 1.0
@@ -151,7 +163,7 @@ def lint_issues(a):
     for i, el in enumerate(m.get("elements", [])):
         tag = f"element {i + 1} ({el['type']})"
         if el.get("todo"): issues.append(f"{tag}: unresolved TODO — {el['todo']}")
-        if el["t"][1] - el["t"][0] < .25: issues.append(f"{tag}: on screen < 0.25 s")
+        if el["t"][1] - el["t"][0] < .25 and not (el["type"] == "look" and el.get("kind") in ("invert", "silhouette")): issues.append(f"{tag}: on screen < 0.25 s")
         if el["type"] in ("text", "stat", "title", "bars", "grid", "lower") and el.get("out") == "cut" and not el.get("why"):
             warn.append(f"{tag}: hard-cut exit without 'why' (fine on a picture cut)")
         if el.get("in") == "fade" or el.get("out") == "fade": issues.append(f"{tag}: fades are not an entrance; arrive by moving (motionmaxxing)")
@@ -162,7 +174,7 @@ def lint_issues(a):
         if not cap.get("words"): issues.append("captions: no word timings (hard rule: no speech timing, no text)")
         low = 260 if cap.get("behind") is True and "y" not in cap.get("behindStyle", {}) else 900  # behind the speaker, captions belong at head height
         if not (low <= cap.get("y", 1370) <= 1520): issues.append(f"captions: y outside {low}-1520")
-        if len(cap.get("hero", [])) > max(3, len(cap["words"]) // 10): warn.append("captions: too many hero words; emphasis is spent, not spread")
+        if len(cap.get("hero", [])) > max(3, len(cap["words"]) // (6 if cap.get("preset") == "lockup" else 10)): warn.append("captions: too many hero words; emphasis is spent, not spread")
     if edit:
         rows = shot_table(edit)
         talk = [(t0, t1, s) for t0, t1, s in rows if s.get("shade", 0) < .9]
@@ -177,7 +189,7 @@ def lint_issues(a):
         times = sorted({round(t, 1) for e in m.get("elements", []) if e.get("type") in craft.REQUIRED and craft.bbox(e) for t in (e["t"][0] + .4, (e["t"][0] + e["t"][1]) / 2)})
         faces = craft.find_faces(a.video, times)
         if times and not faces: warn.append("face check: no face found in the sampled frames, so check face cover by eye")
-    more = craft.check(m, rows[-1][1] if edit else None, rows if edit else None, faces)
+    more = craft.check(m, rows[-1][1] + edit.get("tail", 0) / 24 if edit else None, rows if edit else None, faces)
     issues += more[0]; warn += more[1]
     return issues, warn
 
@@ -185,15 +197,16 @@ def lint_issues(a):
 def main(argv, leave=True):
     p = argparse.ArgumentParser(prog="cc.py motion"); sub = p.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("reframe"); r.add_argument("src"); r.add_argument("out"); r.add_argument("--headroom", default="auto"); r.add_argument("--prefer", default="speaker", choices=["speaker", "largest", "left", "right"]); r.add_argument("--hold", default="2.0")
-    q = sub.add_parser("plan"); q.add_argument("--style", required=True); q.add_argument("--words", required=True); q.add_argument("--edit", required=True)
+    q = sub.add_parser("plan"); q.add_argument("--style", help="number, name or tag. Default: the Cut & Code house look"); q.add_argument("--words", required=True); q.add_argument("--edit", required=True)
     q.add_argument("--out", required=True); q.add_argument("--hero"); q.add_argument("--title", help="Hook title, lines split with |"); q.add_argument("--brand")
     q.add_argument("--camera", action="store_true", help="also write eased camera moves into edit.json"); q.add_argument("--focus", help="x,y of the face in output px")
     l = sub.add_parser("lint"); l.add_argument("--motion", required=True); l.add_argument("--edit"); l.add_argument("--video", help="built source.mp4: also checks that nothing covers the speaker's face")
     d = sub.add_parser("render"); d.add_argument("project"); d.add_argument("--motion", required=True); d.add_argument("--width", type=int, choices=[540, 1080], default=540); d.add_argument("--approved-revision")
-    bd = sub.add_parser("board"); bd.add_argument("project"); bd.add_argument("--motion", required=True); bd.add_argument("--out", required=True)
+    bd = sub.add_parser("board"); bd.add_argument("project"); bd.add_argument("--motion", required=True); bd.add_argument("--out", required=True); bd.add_argument("--at", help="times in seconds, split with commas"); bd.add_argument("--tile", type=int, default=270)
     mt = sub.add_parser("matte"); mt.add_argument("src"); mt.add_argument("out"); mt.add_argument("--model")
     rc = sub.add_parser("roughcut"); rc.add_argument("--words", required=True); rc.add_argument("--out", required=True); rc.add_argument("--gap", default="0.4"); rc.add_argument("--pad", default="0.12"); rc.add_argument("--start"); rc.add_argument("--end")
     e = sub.add_parser("editor"); e.add_argument("project"); e.add_argument("--motion", required=True); e.add_argument("--port", type=int, default=0); e.add_argument("--no-open", action="store_true")
+    so = sub.add_parser("sounds", help="list the sound pack, or rebuild it from the owner's library"); so.add_argument("--build", help="cuts.json: which part of which file becomes which kind"); so.add_argument("--library", help="folder the cuts are taken from (read only)")
     nt = sub.add_parser("note", help="write one line to the Studio activity log, so the user sees what you are doing"); nt.add_argument("project"); nt.add_argument("text"); nt.add_argument("--by", default="Agent"); nt.add_argument("--at", type=float, help="reel time in seconds this is about")
     a = p.parse_args(argv)
     if a.cmd == "reframe":
@@ -209,6 +222,14 @@ def main(argv, leave=True):
         return roughcut.run(a)
     if a.cmd == "plan": return plan(a)
     if a.cmd == "lint": return lint(a)
+    if a.cmd == "sounds":
+        from motion import sfxpack
+        if a.build:
+            if not a.library: raise SystemExit("--build needs --library: the folder the sounds are cut from")
+            sfxpack.build(json.loads(Path(a.build).read_text(encoding="utf-8")), a.library)
+        f = sfxpack.DIR / "pack.json"
+        rows = json.loads(f.read_text(encoding="utf-8"))["sounds"] if f.is_file() else []
+        print(json.dumps({"folder": str(sfxpack.DIR), "sounds": [{k: r[k] for k in ("kind", "file", "seconds", "from", "source")} for r in rows]}, indent=1)); return
     import studio as st
     st.check(re.fullmatch("[a-zA-Z0-9_-]+", a.project), "Use a simple project name")
     st.base = st.WORK / a.project
@@ -221,7 +242,7 @@ def main(argv, leave=True):
         return R.render(st.base, a.motion, 1080 if a.approved_revision else a.width, a.approved_revision)
     if a.cmd == "board":
         from motion import render as R
-        return R.board(st.base, a.motion, a.out)
+        return R.board(st.base, a.motion, a.out, [float(x) for x in a.at.split(",")] if a.at else None, a.tile)
     if a.cmd == "editor":
         from motion import editor
         return editor.serve(st.base, Path(a.motion).resolve(), a.port, not a.no_open)

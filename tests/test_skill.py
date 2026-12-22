@@ -105,6 +105,54 @@ class Craft(unittest.TestCase):
         self.assertNotIn("captions run through it", " | ".join(both))
 
 
+class HouseLook(Case):
+    def test_it_is_the_default_and_directs_a_first_draft(self):
+        self.words(timed(LINE * 3)); (self.d / "e.json").write_text(json.dumps({"shots": [{"frames": [0, 200]}, {"frames": [200, 420]}]}))
+        r = cc(self.d, "motion", "plan", "--words", "w.json", "--edit", "e.json", "--out", "m.json", "--hero", "looks,doubles")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        m = self.json("m.json")
+        self.assertEqual((m["style"], m["theme"]["accent"].upper(), m["captions"]["preset"]), ("cut-and-code", "#D4F542", "lockup"))
+        self.assertTrue({"giant", "endcard"} <= {e["type"] for e in m["elements"]})
+
+    def test_strobing_is_refused(self):
+        flash = [{"type": "look", "kind": "invert", "t": [1 + i * .2, 1.1 + i * .2], "why": "x"} for i in range(5)]
+        said = " | ".join(craft.check({"elements": flash, "captions": Craft.cap}, 20)[0])
+        self.assertIn("flash", said)
+
+
+class Sounds(Case):
+    def test_pack_sounds_peak_on_the_movement(self):
+        import numpy as np
+        from motion import sfx, sfxpack
+        from scipy.io import wavfile
+        lib = self.d / "lib"; lib.mkdir(); x = np.zeros(48000); x[14400:14500] = .5  # a click 0.3 s in
+        wavfile.write(lib / "a.wav", 48000, (x * 32767).astype(np.int16))
+        sfxpack.build([{"kind": "whoosh", "src": "a.wav", "to": .9}], lib, self.d / "pack")
+        pack, real = sfxpack.load(str(self.d / "pack")), sfxpack.load
+        try:
+            sfxpack.load = lambda *a: pack
+            self.assertEqual(sfx.render([{"t": 1.0, "kind": "whoosh", "gain": 1, "land": .1}], 3, self.d / "o.wav"), "pack")
+        finally:
+            sfxpack.load = real
+        self.assertAlmostEqual(abs(wavfile.read(self.d / "o.wav")[1][:, 0].astype(float)).argmax() / 48000, 1.1, 1)
+
+    def test_no_pack_means_silence_not_generated_sounds(self):
+        import numpy as np
+        from motion import sfx, sfxpack
+        from scipy.io import wavfile
+        real, sfxpack.load = sfxpack.load, lambda *a: {}
+        try:
+            self.assertEqual(sfx.render([{"t": 1.0, "kind": "whoosh", "gain": 1}], 2, self.d / "o.wav", stand_ins=False), "none")
+        finally:
+            sfxpack.load = real
+        self.assertEqual(int(np.abs(wavfile.read(self.d / "o.wav")[1]).max()), 0)
+
+    def test_big_sounds_do_not_pile_up(self):
+        from motion import sfx
+        ev = sfx.events_from({"elements": [{"type": "cutzoom", "t": [1, 1.4], "at": 1.2}, {"type": "field", "t": [1.2, 3]}, {"type": "text", "t": [1.1, 2]}]})
+        self.assertEqual([e["kind"] for e in ev], ["whoosh-big"])
+
+
 class Build(Case):
     def test_studio_project_from_a_chat_plan(self):
         """Edit that runs past the file, a speaker card, and Studio serving only with its token."""

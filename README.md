@@ -1,19 +1,22 @@
 # Cut & Code
 
-An AI skill that turns raw talking-head footage into an **editable vertical reel** that looks like an experienced editor and motion designer made it. It follows measured "Editing DNA" from 8 reference videos: SFX, text timing and placement, highlights, B-roll, motion graphics.
+An AI skill that turns raw talking-head footage into an **editable vertical reel** that looks like an experienced editor and motion designer made it. It edits in the **Cut & Code house look** by default, and in 8 other measured styles on request.
 
 Works as a Claude skill (`skill/cut-and-code-styles/SKILL.md`) and as a plain CLI (`scripts/cc.py`).
 
 ## What you get
-- **8 use-case styles** with tags, so you pick by video type.
+- **The house look by default**: words behind the head, two-tier captions, cuts hidden inside zooms, flashes, a poster moment, an end card. [How it works](skill/cut-and-code-styles/references/dna/cut-and-code.md).
+- **8 more styles** with tags, picked by video type.
 - **Speech-timed everything**: captions and cards hit the spoken word (needs word timings).
-- **Motion pass**: eased camera moves, word-by-word animated captions, mograph elements, generated SFX.
+- **Motion pass**: eased camera moves, word-by-word animated captions, mograph elements, sounds that peak on the movement.
+- **Your own sounds**: point it at your library once and it builds a pack. The public repo carries no sounds, see [sounds](skill/cut-and-code-styles/references/motion/sounds.md).
+- **Clips from motion libraries** go on the video as transparent overlays, see [libraries](skill/cut-and-code-styles/references/motion/libraries.md).
 - **Depth and layout**: type behind the speaker, and a speaker card that makes room for graphics.
 - **Cut & Code Studio**: a local timeline app that shows what your coding agent changes, live.
 - **A craft gate** that refuses a reel made of only a title and captions.
 - **Hindi, Gujarati and Hinglish captions.**
 
-## The 8 styles
+## The 8 other styles
 | Style (id) | Use it for | Tags |
 |---|---|---|
 | Creator Vlog Kinetic (`creator-vlog-kinetic`) | selfie, travel, day-in-the-life | vlog, travel, b-roll-heavy |
@@ -59,7 +62,7 @@ python3 skill/cut-and-code-styles/scripts/run.py studio --video raw.mp4 --words 
 Full guide: [docs/GUIDE.md](docs/GUIDE.md).
 1. **Reframe + rough cut** the raw (`motion reframe`, `motion roughcut`).
 2. **Transcribe** to word timings (`words.json` or `.srt`). No timings, no text.
-3. **Scaffold** with `dna plan --style <id>`.
+3. **Scaffold** with `studio --video --words` (house look) or `dna plan --style <id>`.
 4. **Art-direct** `edit.json` against the style DNA.
 5. **Motion pass** with `motion plan`, then tweak `motion.json`.
 6. **Lint**: `dna lint` and `motion lint` must pass.

@@ -23,6 +23,7 @@ cc.py build ─▶ work/P/source.mp4 ─ motion board (stills) ─ motion render
 | `render P --motion M [--width 540]` | Preview. Overlay frames come from `web/motion.js` stepped in headless Chrome, composited on the built reel with SFX, grain and vignette. `--approved-revision HASH` renders the final 1080p export. |
 | `matte IN OUT [--model rvm_mobilenetv3_fp32.onnx]` | Person cut-out so elements with `"behind": true` sit behind the speaker. Works out of the box with a small bundled model. The optional RVM model (GPL-3.0, separate download) gives finer hair. Run it on `work/P/source.mp4`, set top-level `"matte"` in motion.json. |
 | `editor P --motion M` | The Studio (127.0.0.1 + token): library, layers, live stage, plan as JSON, activity log, motion curve and presets, project colours, tracks with cuts, captions, sound and voice. Follows changes agents make to motion.json. `Check` runs the craft gate. Re-skin it in `scripts/motion/web/studio-tokens.css`. |
+| `sounds [--build cuts.json --library DIR]` | Lists the sound pack, or rebuilds it from the owner's library ([sounds](sounds.md)). |
 | `note P "text" --by NAME [--at 3.2]` | Adds a line to the Studio activity log. |
 
 ## Camera moves (edit.json shot `move`)
@@ -56,6 +57,17 @@ Every element: `t:[in,out]`, `in`, `out`, `why`, optional `inDur`, `outDur`, `in
 | `filecard` | exports, delivers, downloads | `name,sub,ext,bar:[t0,t1],badge` |
 | `clip` | talks about something that was filmed | `src` (your own B-roll), `from`, `x,y,w,h,radius` |
 | `image` | shows a logo, screenshot, product | `src` (relative to motion.json), `fit`, `radius`, `push` (Ken Burns) |
+| `giant` | lands one word that matters | `text` (`one\|line` splits it round the head), `small`, `color: brand\|accent\|chalk\|ink`, `order: lr\|scatter`, `handles`, `out: suck\|hold`; use `behind: true` |
+| `field` | needs a poster moment | `color`, `pattern: grid\|mesh\|checker\|none`, `in: blocks\|cut`; behind the speaker |
+| `look` | flash, cut-out, calm the room | `kind: mono\|halftone\|invert\|blur\|dim\|silhouette`, `on: all\|person\|room`, `pulses`, `ramp`, `rim` |
+| `cutzoom` | changes thought at a cut | `kind: zoom\|whip`, `at` (the cut), `amount`, `flash` |
+| `halo`, `pills` | lists things | ring behind the speaker; `items[{label,at,icon}]`, icons bolt, scissors, rocket, code |
+| `streak`, `halftone`, `pixels` | builds to a reveal | light strands that burst into dots; dot ring; pixel blocks |
+| `tag`, `icon`, `logo`, `endcard` | names, signs off | brand label, icon, mark; `word,line,handle` |
+
+`prompt`, `steps`, `filecard` and cards accept `beam: true` (light running round the border). A `clip` may be a transparent video, see [libraries](libraries.md). More than three flashes in one second is refused.
+
+**Two-tier captions** (house look): `"preset": "lockup"` sets small words around one big word per group. `hero` words glow, `glow` sets how much, `breaks: [t]` stops a group from running across a cut.
 
 Captions (`captions`): word-by-word, words land from oversize with a blur and settle, the active word gets a small punch (`activePunch`), hero words switch to `heroFont`/accent (optional `heroBox` highlighter), chunks exit by accelerating away before the next chunk. `chunk`, `gap`, `y`, `yAt:[[t0,t1,y]]`, `skip:[[t0,t1]]` (card windows), `behind: true` or `behind:[[t0,t1]]` (caption groups that start in a window sit behind the speaker: needs the matte. Give those groups their own look with `behindStyle: {"size": 230, "chunk": 1, "y": 420, "maxW": 1040, "stroke": 0}`; keep `y` near the top of the head so most of each word stays readable), `upper`, `stroke`, `activeColor`.
 
@@ -70,4 +82,4 @@ Captions (`captions`): word-by-word, words land from oversize with a blur and se
 8. Words move at speech rhythm: captions are always driven by word timings (hard rule).
 
 ## Brand kit (`--brand brand.json`)
-`{"accent":"#FF5A1F","ink":"#FFFFFF","card":"#0E0E10","captionFont":"Strong","heroFont":"Italic","logo":"assets/logo.png"}` — overrides the style palette; the editor's Brand panel edits the same fields live. `titleFont` sets the big title line. Fonts (bundled, OFL): Strong, Poster, Book, Italic, SerifItalic, Syne, Grotesk. Hindi and Gujarati letters are covered in every font.
+`{"accent":"#FF5A1F","ink":"#FFFFFF","card":"#0E0E10","captionFont":"Strong","heroFont":"Italic","logo":"assets/logo.png"}` — overrides the style palette; the editor's Brand panel edits the same fields live. `titleFont` sets the big title line. Fonts (bundled, OFL): Strong, Poster, Book, Italic, SerifItalic, Syne, SyneLight, Grotesk, GroteskLight, GroteskBold, GroteskLabel. Hindi and Gujarati letters are covered in every font.

@@ -20,10 +20,12 @@ Before you write JSON, decide silently: the one idea of the reel, its 3 to 6 bea
    {"name": "Hook", "frames": [10, 78], "move": [{"type": "settle", "amount": 0.1, "focus": [540, 640]}]},
    {"name": "Steps", "frames": [78, 294], "layout": {"card": [60, 250, 960, 560], "focus": [540, 560], "canvas": "#0B0B0C", "border": "#d4f542", "out": 0.3}, "move": [{"type": "drift", "amount": 0.05}]}
  ]},
- "motion": {"theme": {"accent": "#d4f542", "ink": "#FFFFFF", "card": "#0B0B0C"},
-  "captions": {"size": 76, "chunk": 3, "y": 1500, "font": "Strong", "stroke": 6, "hero": ["steps"]},
+ "motion": {"theme": {"accent": "#d4f542", "ink": "#F0EDE6", "card": "#0D0D0D"},
+  "captions": {"preset": "lockup", "size": 58, "chunk": 5, "y": 1240, "hero": ["steps"]},
   "elements": [
-   {"type": "title", "t": [0.1, 2.7], "behind": true, "lines": [{"text": "messy", "font": "Syne", "size": 300}], "y": 425, "maxW": 1040, "why": "the word sits in the room behind the speaker"},
+   {"type": "look", "kind": "silhouette", "on": "person", "t": [0, 0.5], "pulses": 2, "why": "stops the scroll"},
+   {"type": "giant", "t": [0.6, 2.7], "behind": true, "text": "messy", "small": "this", "out": "suck", "why": "the word sits in the room behind the speaker"},
+   {"type": "cutzoom", "t": [2.6, 3.05], "at": 2.83, "why": "hides the cut inside a move"},
    {"type": "steps", "t": [3.0, 11.6], "x": 60, "y": 860, "w": 960, "h": 520, "title": "ONE PASS", "items": [{"label": "Find the cuts", "at": 3.2, "done": 5.0}], "why": "ticks each job as it is named"}
   ]}
 }
@@ -39,6 +41,7 @@ Before you write JSON, decide silently: the one idea of the reel, its 3 to 6 bea
 
 ### Elements
 Show the idea: `stat` (from, to, prefix, suffix, label), `bars` (values), `grid` (n, cols, size, y), `steps` (items with at and done), `prompt` (lines with text, at, cps), `filecard` (name, sub, bar [start, end], badge), `arrow` (from, to).
+Cut & Code look (use these first): `giant` (one word behind the head: text, small, color brand or ink, `"behind": true`, `"out": "suck"`; `one|line` splits it round the head), `field` (Spark poster background, behind, with `look` halftone on the person, once per reel), `look` (kind silhouette, invert, halftone, blur, dim; on person or room), `cutzoom` (hides a cut, `at` = the cut), `halo` (behind) with `pills` (items with label and at), `streak` (into a reveal), `endcard` (word, line, handle; last 1.6 s). At most three flashes in one second.
 Type: `title` (lines), `text` (text, size, x, y, font, color), `lower` (title, sub).
 Accents, sparingly: `underline`, `circle`, `burst`, `ring`, `glow`, `wipe`.
 Common: `t` [in, out], `in` (rise, mask-up, pop-oversize, slide-l, slide-r, blur-in, drop, draw), `out` (accel-up, accel-down, shrink, mask-down, blur-out, undraw), `behind`, `why`.

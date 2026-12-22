@@ -1,5 +1,28 @@
 [
   {
+    "number": 0,
+    "id": "cut-and-code",
+    "name": "Cut & Code",
+    "summary": "House look and default: giant type behind the head, two-tier glow captions, Spark poster frames, light streaks and brand end card",
+    "tags": [
+      "cut-and-code",
+      "house",
+      "default",
+      "talking-head-brand"
+    ],
+    "best_for": [
+      "Cut & Code talking heads",
+      "AI and automation tips",
+      "editing tutorials",
+      "personal-brand reels"
+    ],
+    "avoid_for": [
+      "other brands without a brand kit",
+      "calm documentary"
+    ],
+    "legacy_ids": []
+  },
+  {
     "number": 1,
     "id": "creator-vlog-kinetic",
     "name": "Creator Vlog Kinetic",

@@ -1,0 +1,309 @@
+{
+ "note": "Licences allow use inside videos. Do not share or sell these files on their own.",
+ "sounds": [
+  {
+   "kind": "whoosh",
+   "file": "whoosh-1.wav",
+   "peak": 0.035,
+   "seconds": 0.24,
+   "from": "Sword_Whoosh_Pack_01_source_801891/Sword Whoosh Pack 01-03.wav",
+   "source": "Motion Array (guessed from the file name)"
+  },
+  {
+   "kind": "whoosh",
+   "file": "whoosh-2.wav",
+   "peak": 0.035,
+   "seconds": 0.34,
+   "from": "Sword_Whoosh_Pack_01_source_801891/Sword Whoosh Pack 01-07.wav",
+   "source": "Motion Array (guessed from the file name)"
+  },
+  {
+   "kind": "whoosh",
+   "file": "whoosh-3.wav",
+   "peak": 0.045,
+   "seconds": 0.52,
+   "from": "Sword_Whoosh_Pack_01_source_801891/Sword Whoosh Pack 01-10.wav",
+   "source": "Motion Array (guessed from the file name)"
+  },
+  {
+   "kind": "whoosh",
+   "file": "whoosh-4.wav",
+   "peak": 0.135,
+   "seconds": 0.29,
+   "from": "Whooshes/Whoosh _ Vanish Sound-hoopr.mp3",
+   "source": "Hoopr (from the file name)"
+  },
+  {
+   "kind": "swish",
+   "file": "swish-1.wav",
+   "peak": 0.045,
+   "seconds": 0.2,
+   "from": "Sword_Whoosh_Pack_01_source_801891/Sword Whoosh Pack 01-01.wav",
+   "source": "Motion Array (guessed from the file name)"
+  },
+  {
+   "kind": "swish",
+   "file": "swish-2.wav",
+   "peak": 0.025,
+   "seconds": 0.13,
+   "from": "Sword_Whoosh_Pack_01_source_801891/Sword Whoosh Pack 01-02.wav",
+   "source": "Motion Array (guessed from the file name)"
+  },
+  {
+   "kind": "swish",
+   "file": "swish-3.wav",
+   "peak": 0.035,
+   "seconds": 0.18,
+   "from": "Sword_Whoosh_Pack_01_source_801891/Sword Whoosh Pack 01-05.wav",
+   "source": "Motion Array (guessed from the file name)"
+  },
+  {
+   "kind": "whoosh-big",
+   "file": "whoosh-big-1.wav",
+   "peak": 0.925,
+   "seconds": 1.25,
+   "from": "user-interface/ES_Medium, Video Transition, Motion 03 - Epidemic Sound.mp3",
+   "source": "Epidemic Sound (from the file name)"
+  },
+  {
+   "kind": "whoosh-big",
+   "file": "whoosh-big-2.wav",
+   "peak": 0.605,
+   "seconds": 1.34,
+   "from": "user-interface/ES_Medium, Video Transition, Motion 07 - Epidemic Sound.mp3",
+   "source": "Epidemic Sound (from the file name)"
+  },
+  {
+   "kind": "whoosh-big",
+   "file": "whoosh-big-3.wav",
+   "peak": 0.535,
+   "seconds": 1.34,
+   "from": "user-interface/ES_Medium, Video Transition, Motion 13 - Epidemic Sound.mp3",
+   "source": "Epidemic Sound (from the file name)"
+  },
+  {
+   "kind": "whoosh-big",
+   "file": "whoosh-big-4.wav",
+   "peak": 0.495,
+   "seconds": 1.2,
+   "from": "Whooshes/Fireball Whoosh -hoopr.mp3",
+   "source": "Hoopr (from the file name)"
+  },
+  {
+   "kind": "whoosh-big",
+   "file": "whoosh-big-5.wav",
+   "peak": 0.635,
+   "seconds": 1.65,
+   "from": "Whooshes/ES_Clean Whoosh, Medium Length - Epidemic Sound.mp3",
+   "source": "Epidemic Sound (from the file name)"
+  },
+  {
+   "kind": "whip",
+   "file": "whip-1.wav",
+   "peak": 0.115,
+   "seconds": 0.4,
+   "from": "Whip SFX Pack/Whip SFX Pack-1.wav",
+   "source": "Motion Array (guessed from the file name)"
+  },
+  {
+   "kind": "whip",
+   "file": "whip-2.wav",
+   "peak": 0.075,
+   "seconds": 0.36,
+   "from": "Whip SFX Pack/Whip SFX Pack-2.wav",
+   "source": "Motion Array (guessed from the file name)"
+  },
+  {
+   "kind": "whip",
+   "file": "whip-3.wav",
+   "peak": 0.095,
+   "seconds": 0.5,
+   "from": "Whip SFX Pack/Whip SFX Pack-5.wav",
+   "source": "Motion Array (guessed from the file name)"
+  },
+  {
+   "kind": "pop",
+   "file": "pop-1.wav",
+   "peak": 0.035,
+   "seconds": 0.5,
+   "from": "MA_SoundsByGFXSounds_UIElements/MA_SoundsByGFXSounds_UIElements_Pop.wav",
+   "source": "Motion Array (guessed from the file name)"
+  },
+  {
+   "kind": "pop",
+   "file": "pop-2.wav",
+   "peak": 0.025,
+   "seconds": 0.27,
+   "from": "user-interface/ES_Select, Smartphone, Short 01 - Epidemic Sound.mp3",
+   "source": "Epidemic Sound (from the file name)"
+  },
+  {
+   "kind": "pop",
+   "file": "pop-3.wav",
+   "peak": 0.005,
+   "seconds": 0.07,
+   "from": "Modern_Clicks_And_Beeps_source_1662288/MA_BANT_Modern_Clicks_And_Beeps_1.wav",
+   "source": "Motion Array (guessed from the file name)"
+  },
+  {
+   "kind": "pop",
+   "file": "pop-4.wav",
+   "peak": 0.015,
+   "seconds": 0.33,
+   "from": "user-interface/ES_Select, Smartphone, Short 02 - Epidemic Sound.mp3",
+   "source": "Epidemic Sound (from the file name)"
+  },
+  {
+   "kind": "click",
+   "file": "click-1.wav",
+   "peak": 0.035,
+   "seconds": 0.25,
+   "from": "MA_SoundsByGFXSounds_UIElements/MA_SoundsByGFXSounds_UIElements_Click.wav",
+   "source": "Motion Array (guessed from the file name)"
+  },
+  {
+   "kind": "click",
+   "file": "click-2.wav",
+   "peak": 0.045,
+   "seconds": 0.23,
+   "from": "MA_SoundsByGFXSounds_UIElements/MA_SoundsByGFXSounds_UIElements_Switch.wav",
+   "source": "Motion Array (guessed from the file name)"
+  },
+  {
+   "kind": "click",
+   "file": "click-3.wav",
+   "peak": 0.015,
+   "seconds": 0.17,
+   "from": "Modern_Clicks_And_Beeps_source_1662288/MA_BANT_Modern_Clicks_And_Beeps_7.wav",
+   "source": "Motion Array (guessed from the file name)"
+  },
+  {
+   "kind": "tick",
+   "file": "tick-1.wav",
+   "peak": 0.015,
+   "seconds": 0.05,
+   "from": "user-interface/ES_Button Click, Input Response, Tap, Short - Epidemic Sound.mp3",
+   "source": "Epidemic Sound (from the file name)"
+  },
+  {
+   "kind": "tick",
+   "file": "tick-2.wav",
+   "peak": 0.025,
+   "seconds": 0.06,
+   "from": "user-interface/ES_Button Click, Input Response, Tap, Short - Epidemic Sound.mp3",
+   "source": "Epidemic Sound (from the file name)"
+  },
+  {
+   "kind": "tick",
+   "file": "tick-3.wav",
+   "peak": 0.045,
+   "seconds": 0.07,
+   "from": "user-interface/ES_Button Click, Input Response, Tap, Short - Epidemic Sound.mp3",
+   "source": "Epidemic Sound (from the file name)"
+  },
+  {
+   "kind": "tick",
+   "file": "tick-4.wav",
+   "peak": 0.055,
+   "seconds": 0.09,
+   "from": "user-interface/ES_Button Click, Input Response, Tap, Short - Epidemic Sound.mp3",
+   "source": "Epidemic Sound (from the file name)"
+  },
+  {
+   "kind": "thump",
+   "file": "thump-1.wav",
+   "peak": 0.035,
+   "seconds": 0.62,
+   "from": "Bass_Drops_source_759001/01 Bass Drop.mp3",
+   "source": "Motion Array (guessed from the file name)"
+  },
+  {
+   "kind": "thump",
+   "file": "thump-2.wav",
+   "peak": 0.045,
+   "seconds": 0.6,
+   "from": "Bass_Drops_source_759001/08 Bass Drop.mp3",
+   "source": "Motion Array (guessed from the file name)"
+  },
+  {
+   "kind": "impact",
+   "file": "impact-1.wav",
+   "peak": 0.255,
+   "seconds": 2.2,
+   "from": "Whooshes/Swoosh Swish Bang 24-hoopr.mp3",
+   "source": "Hoopr (from the file name)"
+  },
+  {
+   "kind": "impact",
+   "file": "impact-2.wav",
+   "peak": 0.445,
+   "seconds": 2.05,
+   "from": "Bass_Drops_source_759001/01 Bass Drop.mp3",
+   "source": "Motion Array (guessed from the file name)"
+  },
+  {
+   "kind": "riser",
+   "file": "riser-1.wav",
+   "peak": 0.975,
+   "seconds": 1.06,
+   "from": "Risers/ES_Transition, Traditional, Reverse, Cymbal, Fast - Epidemic Sound.mp3",
+   "source": "Epidemic Sound (from the file name)"
+  },
+  {
+   "kind": "riser",
+   "file": "riser-2.wav",
+   "peak": 0.935,
+   "seconds": 1.0,
+   "from": "Risers/ES_Transition, Fast, Short, Clean 01 - Epidemic Sound.mp3",
+   "source": "Epidemic Sound (from the file name)"
+  },
+  {
+   "kind": "riser",
+   "file": "riser-3.wav",
+   "peak": 0.915,
+   "seconds": 1.01,
+   "from": "Risers/ES_Low Risers - Epidemic Sound.mp3",
+   "source": "Epidemic Sound (from the file name)"
+  },
+  {
+   "kind": "success",
+   "file": "success-1.wav",
+   "peak": 0.075,
+   "seconds": 0.7,
+   "from": "MA_SoundsByGFXSounds_UIElements/MA_SoundsByGFXSounds_UIElements_Confirm.wav",
+   "source": "Motion Array (guessed from the file name)"
+  },
+  {
+   "kind": "success",
+   "file": "success-2.wav",
+   "peak": 0.025,
+   "seconds": 1.1,
+   "from": "user-interface/ES_Success, Reward, Bright, Happy Twinkle 03 - Epidemic Sound.mp3",
+   "source": "Epidemic Sound (from the file name)"
+  },
+  {
+   "kind": "glitch",
+   "file": "glitch-1.wav",
+   "peak": 0.095,
+   "seconds": 0.45,
+   "from": "user-interface/ES_Glitch Hit Noise Burst and Metallic Tone - Epidemic Sound.mp3",
+   "source": "Epidemic Sound (from the file name)"
+  },
+  {
+   "kind": "glitch",
+   "file": "glitch-2.wav",
+   "peak": 0.195,
+   "seconds": 0.6,
+   "from": "user-interface/ES_Hitech GUI, Scifi, Interact, Digital, Glitch 03 - Epidemic Sound.mp3",
+   "source": "Epidemic Sound (from the file name)"
+  },
+  {
+   "kind": "error",
+   "file": "error-1.wav",
+   "peak": 0.095,
+   "seconds": 0.3,
+   "from": "MA_SoundsByGFXSounds_UIElements/MA_SoundsByGFXSounds_UIElements_Error.wav",
+   "source": "Motion Array (guessed from the file name)"
+  }
+ ]
+}

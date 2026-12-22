@@ -20,6 +20,22 @@ def launchers(dest, command):
         '@echo off\r\ncd /d "%~dp0"\r\nset "CC_WORK=%~dp0work"\r\nwhere py >nul 2>nul && (py -3 scripts\\run.py ' + command + ") || (python scripts\\run.py " + command + ")\r\npause\r\n", newline="")
 
 
+def house_draft(name, words):
+    """Transcript only, no plan: cut the pauses, then let the house look direct a first draft."""
+    import json, tempfile
+    from motion import cli
+    with tempfile.TemporaryDirectory() as td:
+        run = lambda *a: sp.run([sys.executable, str(Path(__file__).resolve()), *map(str, a)], check=True, capture_output=True, text=True)
+        try:
+            run("dna", "plan", "--words", words.resolve(), "--out", td, "--title", name)
+            run("motion", "plan", "--words", f"{td}/words.json", "--edit", f"{td}/edit.json", "--out", f"{td}/motion.json", "--camera")
+        except sp.CalledProcessError as e:
+            raise ValueError("Could not draft from these words: " + (e.stderr or "").strip()[-300:])
+        edit = json.loads(Path(td, "edit.json").read_text(encoding="utf-8"))
+        edit.pop("style", None)
+        return edit, json.loads(Path(td, "motion.json").read_text(encoding="utf-8"))
+
+
 def studio(video, words, plan, name, open_browser):
     """Raw video (plus an optional plan from any chat assistant) to an open Studio, in one step."""
     import json
@@ -34,14 +50,18 @@ def studio(video, words, plan, name, open_browser):
         data = json.loads(plan.read_text(encoding="utf-8-sig")) if plan else {}
         st.check(isinstance(data, dict), "The plan must be one JSON object with edit and motion")
         n = int(float(st.probe(video)["format"]["duration"]) * 24)
-        edit = data.get("edit") or {"title": name, "effects": False, "shots": [{"frames": [0, min(n, 24 * 180)], "name": "Take", "move": {"type": "drift", "amount": 0.04}}]}
-        motion = data.get("motion") or {"theme": {"accent": "#d4f542", "ink": "#FFFFFF", "card": "#0E0E10"}, "elements": []}
+        if words and not data:
+            edit, motion = house_draft(name, words)
+        else:
+            edit = data.get("edit") or {"title": name, "effects": False, "shots": [{"frames": [0, min(n, 24 * 180)], "name": "Take", "move": {"type": "drift", "amount": 0.04}}]}
+            motion = data.get("motion") or {"elements": []}
+            timed = cli.load_words(words) if words else data.get("words")
+            if timed:
+                look = json.loads((cli.REF / "profiles.json").read_text(encoding="utf-8"))["cut-and-code"]["captions"]
+                motion["captions"] = {**look, "hero": [], **(motion.get("captions") or {}), "words": cli.to_output_times(timed, edit)}
+        motion.setdefault("theme", {"accent": "#D4F542", "ink": "#F0EDE6", "card": "#0D0D0D"})
         for key, val in dict(fps=24, sfx=True, sfxGain=0.7, finish={}, elements=[]).items():
             motion.setdefault(key, val)
-        if words or data.get("words"):
-            timed = cli.load_words(words) if words else data["words"]
-            timed = cli.to_output_times(timed, edit)
-            motion["captions"] = {"size": 80, "chunk": 3, "y": 1400, "font": "Strong", "stroke": 6, "hero": [], **(motion.get("captions") or {}), "words": timed}
         st.WORK.mkdir(parents=True, exist_ok=True)
         recipe = st.WORK / f".{name}-edit.json"
         recipe.write_text(json.dumps(edit), encoding="utf-8")
@@ -50,7 +70,8 @@ def studio(video, words, plan, name, open_browser):
         finally:
             recipe.unlink()
         st.base = st.WORK / name  # build works in a temporary folder and leaves st.base there
-        if any(e.get("behind") for e in motion["elements"]):
+        from motion import render
+        if any(render.behind(motion)):
             cli.main(["matte", str(st.base / "source.mp4"), str(st.base / "matte.mp4")], leave=False)
             motion["matte"] = "matte.mp4"
         (st.base / "motion.json").write_text(json.dumps(motion, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -73,7 +94,7 @@ def portable(dest, project):
         not dest.is_relative_to(src / "scripts"), "Choose a destination outside scripts"
     )
     dest.mkdir(parents=True)
-    for d in ["scripts", "references", "assets/models", "assets/boards"]:
+    for d in ["scripts", "references", "assets/models", "assets/boards", "assets/sfx"]:
         if not (src / d).is_dir():
             continue
         shutil.copytree(
@@ -137,7 +158,8 @@ def main():
         if key == "styles":
             parser.add_argument("choice", nargs="?")
         if key == "start":
-            parser.add_argument("--style", help="Number, name or ID from styles. Omit to pick locally.")
+            parser.add_argument("--style", help="Number, name or ID from styles. Default: the Cut & Code house look")
+            parser.add_argument("--pick", action="store_true", help="Choose from the style gallery in a browser")
             parser.add_argument("--no-open", action="store_true", help="Print picker URL without launching a browser")
             parser.add_argument("--skip-transcript", action="store_true")
         if key in ["analyze", "build", "start"]:
@@ -180,7 +202,7 @@ def main():
         import styles
         st.check(a.video.is_file(), "Choose a local raw video.")
         st.check(not a.out.exists(), "Choose a fresh analysis folder")
-        choice = a.style or styles.choose(not a.no_open)
+        choice = a.style or (styles.choose(not a.no_open) if a.pick else styles.DEFAULT)
         styles.start(a.video.resolve(), a.out.resolve(), choice, not a.skip_transcript)
     elif a.action == "doctor":
         from proof import chrome

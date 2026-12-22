@@ -47,7 +47,7 @@ def serve(project_dir, motion_path, port=0, open_browser=True):
 
     def page():
         h = (HERE / "web" / "editor.html").read_text(encoding="utf-8")
-        return (h.replace("/*TOKENS*/", (HERE / "web" / "studio-tokens.css").read_text(encoding="utf-8")).replace("/*FONTS*/", R.fonts_css()).replace("/*MOTIONJS*/", (HERE / "web" / "motion.js").read_text(encoding="utf-8"))
+        return (h.replace("/*TOKENS*/", (HERE / "web" / "studio-tokens.css").read_text(encoding="utf-8")).replace("/*FONTS*/", R.fonts_css()).replace("/*MOTIONJS*/", R.engine_js())
                  .replace("/*EDITORJS*/", (HERE / "web" / "editor.js").read_text(encoding="utf-8")))
 
     def scenes():

@@ -1,13 +1,19 @@
 ---
 name: cut-and-code-styles
-description: "Edit raw video into an editable vertical reel that follows measured 'Editing DNA' from 8 reference videos (SFX, text, placement, highlights, B-roll, motion graphics). Use for style choice by video type, speech-timed edits, revisions and approved exports."
+description: "Edit raw talking-head video into an editable vertical reel in the Cut & Code house look: words behind the head, two-tier captions, masked cuts, flashes, motion graphics and the owner's own sound effects. Eight other measured styles on request. Use for speech-timed edits, revisions and approved exports."
 ---
 
 # Cut & Code · Editing-DNA styles
 
 Goal: the final edit must look like it came from an experienced video editor *and* motion designer. A style is not a colour theme. It is a **DNA spec** reverse-engineered from a reference video: how text is timed to speech and where it sits, what gets highlighted, when B-roll enters and leaves, what shapes are built and why they move, where SFX land, and the cut rhythm. Every edit follows the selected style's DNA.
 
-## The 8 styles (pick by video type)
+## The default: Cut & Code house look (`cut-and-code`, number 0)
+
+Use it unless the user names another style. Do not show a menu first. Read [its DNA](references/dna/cut-and-code.md), then `studio --video RAW --words WORDS` writes a directed first draft in this look (behind-head words, a poster moment, a halo list, masked cuts, end card). Treat the draft as a rough: replace its guesses with the words the speaker stresses, and add what shows the idea (`pills`, `prompt`, `steps`, `grid`, `filecard`).
+
+Sound effects come only from the pack in `assets/sfx` ([sounds](references/motion/sounds.md)). Clips from motion libraries go on the video as transparent overlays ([libraries](references/motion/libraries.md)).
+
+## The 8 other styles (when the user asks for one)
 
 | # | Style (id) | Use it for | Tags |
 |---|---|---|---|
@@ -22,7 +28,7 @@ Goal: the final edit must look like it came from an experienced video editor *an
 
 Old names still resolve: Cobalt Collage→1, Interview Cards→2, Lifestyle Glow→3, Product Pulse→4, Evidence Desk→5, Violet Contrast→6, Red Editorial→7, Portfolio Story→8. A tag (for example `podcast`) also resolves a style.
 
-**Choosing:** accept a number, name, id or tag. If the user gives a video type but no style, recommend one from the table with one line of reasoning and proceed unless they object. If neither is given, show the table and ask. Never require a reference upload; the 8 references are not in the public repo (private, never redistribute); the DNA, boards and evidence stills are.
+**Choosing:** no style named means the house look. Otherwise accept a number, name, id or tag. Never require a reference upload; the 8 references are not in the public repo (private, never redistribute); the DNA, boards and evidence stills are.
 
 ## Hard rules
 1. **No speech timing, no text.** Text must hit the spoken word. Get word timings first: user SRT, a `words.json`, local whisper, or the host's permitted listening/transcription tools. If none is possible, stop and ask the user for a transcript/SRT. Never ship invented or evenly spaced captions.
@@ -38,7 +44,7 @@ Old names still resolve: Cobalt Collage→1, Interview Cards→2, Lifestyle Glow
 ```sh
 CC="python3 $SKILL/scripts/run.py"      # Windows: py -3 "%SKILL%\scripts\run.py"
 $CC doctor                              # the first run installs what is missing
-$CC start --video "$RAW" --style "$CHOICE" --out review   # also copies dna.md + dna.json into review/
+$CC start --video "$RAW" --out review [--style "$CHOICE"]   # also copies dna.md + dna.json into review/
 ```
 
 `run.py` works the same in Claude Code, Codex, Cursor, Gemini CLI, Antigravity, Copilot and any other agent that can run a command. If you cannot run commands at all, follow [web-chat](references/web-chat.md): you write the plan, the user's computer renders it.
@@ -52,13 +58,13 @@ $CC start --video "$RAW" --style "$CHOICE" --out review   # also copies dna.md +
    ```
    Writes `review/words.json` (word times on the edited timeline: use this file from now on), `review/edit.json` (24 fps recipe, speech-timed layers) and `review/cuesheet.md/json` (visual groups, B-roll slots, SFX cues). `--tighten 0.6` removes silences over 0.6 s; `0` keeps them.
 4. **Art-direct** `edit.json` against the DNA: rewrite the hook title in the speaker's sharpest words; fill each B-roll slot with real supplied material, or a typographic/UI card built from the speaker's words; add the motion graphics the DNA calls for, each with a reason (a shape grows because a quantity grows, circles converge because ideas merge); place SFX from the cue sheet; trim over-dense shots (max 4 layers, one idea per screen). Recipe mechanics: [recipe](references/recipe.md), [styled edits](references/styled-edits.md). Operations: [operations](references/operations.md).
-5. **Motion pass:** `$CC motion plan --style "$ID" --words review/words.json --edit review/edit.json --hero word1,word2 --out review/motion.json --camera --title "hook line|BIG WORD" [--brand brand.json]`, then art-direct `motion.json` with the element catalogue (stat, grid, bars, steps, prompt, filecard, clip, image, arrow, title, text, lower, underline, circle, burst, ring, wipe, box). It removes the scaffold's own captions, so words never show twice. Add `layout` and `behind` where they serve a beat. Add punch-ins on stressed words in `edit.json` (`move` with `at`).
+5. **Motion pass:** `$CC motion plan --style "$ID" --words review/words.json --edit review/edit.json --hero word1,word2 --out review/motion.json --camera --title "hook line|BIG WORD" [--brand brand.json]`, then art-direct `motion.json` with the element catalogue (stat, grid, bars, steps, prompt, filecard, clip, image, arrow, title, text, lower, underline, circle, burst, ring, wipe, box; house look: giant, field, look, cutzoom, halo, pills, streak, halftone, pixels, tag, icon, logo, endcard). It removes the scaffold's own captions, so words never show twice. Add `layout` and `behind` where they serve a beat. Add punch-ins on stressed words in `edit.json` (`move` with `at`).
 6. **Lint:** `$CC dna lint --style "$ID" --edit review/edit.json` and `$CC motion lint --motion review/motion.json --edit review/edit.json`. After the build add `--video work/reel/source.mp4` to check that nothing covers the face.
 7. **Build and check:**
    ```sh
    $CC build reel --video "$RAW" --recipe review/edit.json
    cp review/motion.json review/words.json work/reel/     # motion.json lives with the project
-   $CC motion matte work/reel/source.mp4 work/reel/matte.mp4   # only for "behind": true, then set "matte": "matte.mp4"
+   $CC motion matte work/reel/source.mp4 work/reel/matte.mp4   # for "behind": true and for looks on the person or the room, then set "matte": "matte.mp4"
    $CC motion board reel --motion work/reel/motion.json --out review/board.jpg   # look before rendering
    $CC motion render reel --motion work/reel/motion.json                          # 540p preview
    $CC motion editor reel --motion work/reel/motion.json                          # Studio for the user

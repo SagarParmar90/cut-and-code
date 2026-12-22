@@ -68,10 +68,14 @@ function applyPhase(ph, cx, cy, w, h) {
 
 // ---------- text helpers ----------
 const T = () => (window.MO.theme || {});
-function setFont(font, size) { c.font = `${font === "Italic" ? "italic " : ""}${size}px ${font || "Strong"}, Deva, Gujr, "Noto Sans Devanagari", "Noto Sans Gujarati", sans-serif`; /* Indic scripts fall through to bundled faces */ }
+const FACE = { Syne: ["Syne", 800], SyneLight: ["Syne", 400], Grotesk: ["Grotesk", 500], GroteskLight: ["Grotesk", 300], GroteskLabel: ["Grotesk", 600], GroteskBold: ["Grotesk", 700] };
+function setFont(font, size) { const [fam, wt] = FACE[font] || [font || "Strong", ""]; c.font = `${font === "Italic" ? "italic " : ""}${wt} ${size}px ${fam}, Deva, Gujr, "Noto Sans Devanagari", "Noto Sans Gujarati", sans-serif`; /* Indic scripts fall through to bundled faces */ }
 function textW(txt, font, size, track = 0) { setFont(font, size); c.letterSpacing = track + "px"; const w = c.measureText(txt).width; return w; }
 function drawText(txt, x, y, o) {
   setFont(o.font, o.size); c.letterSpacing = (o.track || 0) + "px"; c.textAlign = o.align || "left"; c.textBaseline = "alphabetic";
+  if (typeof o.color === "string" && window.ccPaint) { const w = c.measureText(txt).width; o = { ...o, color: window.ccPaint(o.color, x - (o.align === "center" ? w / 2 : o.align === "right" ? w : 0), y - o.size * .8, w, o.size * .8) }; }
+  if (o.outline) { c.lineWidth = o.outline === true ? 4 : o.outline; c.strokeStyle = o.color; c.lineJoin = "round"; c.strokeText(txt, x, y); return; }
+  if (o.glow) { c.save(); c.shadowColor = T().accent || "#C9B6FF"; c.shadowBlur = o.glow; c.fillStyle = o.color; c.fillText(txt, x, y); c.globalAlpha *= .6; c.shadowBlur = o.glow * 2.2; c.fillText(txt, x, y); c.restore(); }
   if (o.shadow !== false) { c.save(); c.shadowColor = "rgba(0,0,0,.55)"; c.shadowBlur = o.shadowBlur ?? 22; c.shadowOffsetY = o.shadowY ?? 6; c.fillStyle = o.color; c.fillText(txt, x, y); c.restore(); }
   if (o.stroke) { c.lineWidth = o.stroke; c.strokeStyle = o.strokeColor || "rgba(0,0,0,.9)"; c.lineJoin = "round"; c.strokeText(txt, x, y); }
   c.fillStyle = o.color; c.fillText(txt, x, y);
@@ -84,7 +88,7 @@ function chunkWords(words, cfg) {
   words = words.filter((w) => win(w.s) < 0);
   for (let i = 0; i < words.length; i++) {
     const w = words[i], prev = words[i - 1];
-    const crossesSkip = prev && (cfg.skip || []).some(([a]) => prev.s < a && w.s >= a);
+    const crossesSkip = prev && ((cfg.skip || []).some(([a]) => prev.s < a && w.s >= a) || (cfg.breaks || []).some((a) => prev.s < a - .04 && w.s >= a - .04)); // breaks: picture cuts a group never runs across
     const brk = crossesSkip || cur.length >= max || (prev && w.s - prev.e > gap) || (prev && /[.?!।॥]$/.test(prev.w));
     if (cur.length && brk) { chunks.push(cur); cur = []; }
     cur.push(w);
@@ -114,6 +118,7 @@ function capGroups(cfg) {
   return [...make(back, { ...cfg, yAt: [], ...(cfg.behindStyle || {}) }, true), ...make(cfg.words.filter((w) => !inRear(cfg, w)), cfg, false)].sort((x, y) => x.s - y.s);
 }
 function drawCaptions(capCfg, t, pass) { // pass: "rear", "front", or undefined for all
+  if (capCfg.preset === "lockup" && window.ccLockup) { if (pass !== "rear") window.ccLockup(capCfg, t); return; }
   if (!CAPCACHE) CAPCACHE = capGroups(capCfg);
   const A = T().accent || "#C9B6FF", INK = T().ink || "#FFFFFF";
   for (let ci = 0; ci < CAPCACHE.length; ci++) {
@@ -158,6 +163,13 @@ function drawCaptions(capCfg, t, pass) { // pass: "rear", "front", or undefined 
 }
 
 // ---------- elements ----------
+// Clips to the card shape and returns what draws its border: edge "wave" for a live glowing waterline, border for a plain accent frame
+function frame(el, b, t, rad) {
+  const A = T().accent || "#C9B6FF"; c.save();
+  if (el.edge === "wave" && window.ccWave) { const [shape, line] = window.ccWave(b, t); c.clip(shape); return () => { c.restore(); c.save(); c.strokeStyle = A; c.shadowColor = A; for (const [w, s] of [[12, 60], [5, 14]]) { c.lineWidth = w; c.shadowBlur = s; c.stroke(line); } c.restore(); }; }
+  if (rad) { c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, rad); c.clip(); }
+  return () => { c.restore(); if (el.border) { c.save(); c.lineWidth = 8; c.strokeStyle = el.border === true ? A : el.border; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, rad || 0); c.stroke(); c.restore(); } };
+}
 function boxOf(el) { return { x: el.x ?? 90, y: el.y ?? 200, w: el.w ?? 900, h: el.h ?? 160 }; }
 const EL = {
   title(el, t, ph) { // kinetic headline: per-word masked rise, staggered
@@ -183,8 +195,8 @@ const EL = {
     const A = T().accent || "#C9B6FF"; const p = ease("softLand", clamp((t - el.t[0]) / (el.count ?? 0.9)));
     const v = el.from + (el.to - el.from) * p; const txt = (el.prefix || "") + (el.decimals ? v.toFixed(el.decimals) : Math.round(v).toLocaleString("en-US")) + (el.suffix || "");
     const cx = el.x ?? W / 2, cy = el.y ?? 900; c.save(); applyPhase(ph, cx, cy, 800, 300);
-    drawText(txt, cx, cy, { font: el.font || "Strong", size: el.size || 220, color: el.color || A, align: "center", stroke: el.stroke ?? 0 });
-    if (el.label) drawText(el.label.toUpperCase(), cx, cy + Math.max(90, (el.size || 220) * .44), { font: "Strong", size: 52, color: T().ink || "#fff", align: "center", track: 4, stroke: el.stroke ?? 0 });
+    drawText(txt, cx, cy, { font: el.font || "Strong", size: el.size || 220, color: el.color || A, align: "center", stroke: el.stroke ?? 0, glow: el.glow });
+    if (el.label) drawText(el.label.toUpperCase(), cx, cy + Math.max(90, (el.size || 220) * .44), { font: el.labelFont || "Strong", size: 52, color: T().ink || "#fff", align: "center", track: 4, stroke: el.stroke ?? 0 });
     c.restore();
   },
   bars(el, t, ph) { // bars that grow because a quantity grows (compounding)
@@ -298,17 +310,17 @@ const EL = {
     const img = IMGS[el.src]; if (!img || !img.width) return; const b = boxOf(el);
     const kb = 1 + (el.push ?? 0.06) * ease("silk", clamp((t - el.t[0]) / Math.max(.1, el.t[1] - el.t[0])));
     c.save(); applyPhase(ph, b.x + b.w / 2, b.y + b.h / 2, b.w, b.h);
-    if (el.radius) { c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, el.radius); c.clip(); }
+    const edge = frame(el, b, t, el.radius);
     const r = Math.max(b.w / img.width, b.h / img.height) * (el.fit === "contain" ? Math.min(b.w / img.width, b.h / img.height) / Math.max(b.w / img.width, b.h / img.height) : 1) * kb;
     const dw = img.width * r, dh = img.height * r; if (el.shadow !== false && el.radius) { c.shadowColor = "rgba(0,0,0,.45)"; c.shadowBlur = 40; c.shadowOffsetY = 16; }
-    c.drawImage(img, b.x + (b.w - dw) / 2, b.y + (b.h - dh) / 2, dw, dh); c.restore();
+    c.drawImage(img, b.x + (b.w - dw) / 2, b.y + (b.h - dh) / 2, dw, dh); edge(); c.restore();
   },
   clip(el, t, ph) { // B-roll: a real video card. Frames arrive decoded from render.py so every frame is exact
     const fr = CLIPS[el.src]; if (!fr || !fr.length) return; const b = boxOf(el); const img = fr[Math.min(fr.length - 1, Math.max(0, Math.floor((t - el.t[0]) * FPS + 1e-3)))]; if (!img.width) return;
     const kb = 1 + (el.push ?? 0.05) * ease("silk", clamp((t - el.t[0]) / Math.max(.1, el.t[1] - el.t[0]))), r = Math.max(b.w / img.width, b.h / img.height) * kb, dw = img.width * r, dh = img.height * r, rad = el.radius ?? 36;
     c.save(); applyPhase(ph, b.x + b.w / 2, b.y + b.h / 2, b.w, b.h);
-    if (rad) { c.save(); c.shadowColor = "rgba(0,0,0,.5)"; c.shadowBlur = 50; c.shadowOffsetY = 20; c.fillStyle = "#000"; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, rad); c.fill(); c.restore(); }
-    c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, rad); c.clip(); c.drawImage(img, b.x + (b.w - dw) / 2, b.y + (b.h - dh) / 2, dw, dh); c.restore();
+    if (rad && !el.edge && !el.alpha) { c.save(); c.shadowColor = "rgba(0,0,0,.5)"; c.shadowBlur = 50; c.shadowOffsetY = 20; c.fillStyle = "#000"; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, rad); c.fill(); c.restore(); }
+    const edge = frame(el, b, t, el.alpha ? 0 : rad); if (el.blend) c.globalCompositeOperation = el.blend; c.drawImage(img, b.x + (b.w - dw) / 2, b.y + (b.h - dh) / 2, dw, dh); c.globalCompositeOperation = "source-over"; edge(); c.restore();
   },
   glow(el, t, ph) { const age = t - el.t[0]; if (age < 0) return; const u = clamp(age / (el.life ?? .6)); const r = (el.radius ?? 520) * (0.6 + ease("softLand", u) * .6); const g = c.createRadialGradient(el.x ?? W / 2, el.y ?? 900, 0, el.x ?? W / 2, el.y ?? 900, r); const col = el.color || T().accent || "#C9B6FF"; g.addColorStop(0, col + "AA"); g.addColorStop(1, col + "00"); c.save(); c.globalAlpha = (1 - u) ** 1.4; c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore(); },
   lower(el, t, ph) { // name chip: bar wipes in, text masked rise
@@ -319,7 +331,7 @@ const EL = {
   text(el, t, ph) { // generic single text with in/out phases, auto-fits maxW
     const cx = el.x ?? W / 2, cy = el.y ?? 900; const txt0 = el.upper === false ? el.text : el.text.toUpperCase();
     if (!el._fit) { let sz = el.size || 100; while (sz > 30 && textW(txt0, el.font || "Strong", sz, el.track ?? 0) > (el.maxW ?? 940)) sz *= 0.96; el._fit = sz; } const fitSize = el._fit; c.save(); applyPhase(ph, cx, cy, el.w ?? 900, (el.size || 100) * 1.6);
-    drawText(el.upper === false ? el.text : el.text.toUpperCase(), cx, cy, { font: el.font || "Strong", size: fitSize, color: el.color || "#fff", align: "center", track: el.track ?? 0, stroke: el.stroke ?? 0 }); c.restore();
+    drawText(el.upper === false ? el.text : el.text.toUpperCase(), cx, cy, { font: el.font || "Strong", size: fitSize, color: el.color || "#fff", align: "center", track: el.track ?? 0, stroke: el.stroke ?? 0, glow: el.glow, outline: el.outline, shadow: el.shadow }); c.restore();
   },
 };
 
@@ -333,20 +345,37 @@ window.renderAt = (t) => {
   const draw = (el) => {
     if (t < el.t[0] - 1e-6 || t > el.t[1] + 1e-6) return; const fn = EL[el.type]; if (!fn) return;
     c.save(); c.globalAlpha = 1; const ph = phase(el, t);
-    if (el.rot) { const b = boxOf(el), mid = ["text", "stat"].includes(el.type), rx = mid ? el.x ?? W / 2 : b.x + b.w / 2, ry = mid ? el.y ?? 900 : b.y + b.h / 2; c.translate(rx, ry); c.rotate(el.rot * Math.PI / 180); c.translate(-rx, -ry); }
+    if (el.rot) { const b = boxOf(el), mid = ["text", "stat"].includes(el.type), rx = mid ? el.x ?? W / 2 : b.x + b.w / 2, ry = mid ? el.y ?? 900 : b.y + b.h / 2; c.translate(rx, ry); c.rotate(el.rot * (ph.rotk ?? 1) * Math.PI / 180); c.translate(-rx, -ry); }
     fn(el, t, ph);
+    if (el.beam && window.ccBeam && el.w) { const b = boxOf(el); c.save(); applyPhase(ph, b.x + b.w / 2, b.y + b.h / 2, b.w, b.h); window.ccBeam(b, el.radius ?? (el.type === "clip" ? 36 : 30), t); c.restore(); }
     c.restore();
   };
-  // Studio only: draw what sits behind the speaker, then punch the speaker out. render.py does this step with ffmpeg.
-  const person = window.ccPerson && window.ccPerson(); if (person) { if (M.captions) { c.save(); drawCaptions(M.captions, t, "rear"); c.restore(); } (M.elements || []).filter((e) => e.behind).forEach(draw); c.globalCompositeOperation = "destination-out"; c.drawImage(person, 0, 0, W, H); c.globalCompositeOperation = "source-over"; }
+  // Passes. rear: what sits behind the speaker. front: everything else. full: the picture itself is part of the frame
+  // (looks and cut moves), so video, rear layers, speaker and front layers are stacked here. render.py picks one per
+  // frame. In the Studio there is no pass: rear layers are drawn and the speaker is punched out of them.
+  const pass = window.ccPass, person = window.ccPerson && window.ccPerson(), L = window.ccLook;
+  const rear = () => { if (M.captions) { c.save(); drawCaptions(M.captions, t, "rear"); c.restore(); } (M.elements || []).filter((e) => e.behind).forEach(draw); };
+  if (pass === "rear") { rear(); return true; }
+  const video = pass !== "front" && L && L.needs(t) && window.ccVideo && window.ccVideo();
+  if (video) { L.room(t, video); rear(); L.person(t, video, person); L.camera(t); }
+  else if (person && pass !== "front") { rear(); c.globalCompositeOperation = "destination-out"; c.drawImage(person, 0, 0, W, H); c.globalCompositeOperation = "source-over"; }
   for (const sc of M._scenes || []) { if (t >= sc[0] && t < sc[1] && sc[3] > 0) { c.globalAlpha = sc[3]; c.fillStyle = sc[2]; c.fillRect(0, 0, W, H); c.globalAlpha = 1; } }
-  if (M.captions) { c.save(); drawCaptions(M.captions, t, M._capPass || (person ? "front" : undefined)); c.restore(); }
-  for (const el of M.elements || []) if (!(person && el.behind)) draw(el);
+  if (M.captions) { c.save(); drawCaptions(M.captions, t, pass || video || person ? "front" : undefined); c.restore(); }
+  for (const el of M.elements || []) if (!((pass || video || person) && el.behind)) draw(el);
   return true;
 };
+// which passes frame t needs, so render.py can skip empty ones
+window.ccNeeds = (t) => {
+  const M = window.MO, on = (e) => t >= e.t[0] - 1e-6 && t <= e.t[1] + 1e-6, els = (M.elements || []).filter(on), caps = M.captions ? window.ccChunks() : [], near = (k) => t >= k.s - .05 && t <= k.e + 1;
+  return { full: !!(window.ccLook && window.ccLook.needs(t)), rear: els.some((e) => e.behind) || caps.some((k) => k.rear && near(k)), front: els.some((e) => !e.behind) || caps.some((k) => !k.rear && near(k)) || (M._scenes || []).some((s) => t >= s[0] && t < s[1] && s[3] > 0) };
+};
+// still pictures of the video and the speaker's matte for the full pass
+let VF = null, PF = null;
+window.ccFrame = async (t, pass, v, p) => { window.ccPass = pass; if (pass === "full") { VF = await one(v); PF = p ? await one(p) : null; window.ccVideo = () => VF; window.ccPerson = () => PF; } window.renderAt(t); return pass === "full" ? cv.toDataURL("image/jpeg", .97).split(",")[1] : cv.toDataURL("image/png").split(",")[1]; };
 window.ccReset = () => { CAPCACHE = null; for (const e of window.MO.elements || []) delete e._fit; };
 window.ccLoadImages = () => loadClips().then(() => Promise.all((window.MO.elements || []).filter((e) => e.type === "image" && e.src && !IMGS[e.src]).map((e) => new Promise((res) => { const im = new Image(); im.onload = im.onerror = () => res(); im.src = (window.MO._assets || {})[e.src] || e.src; IMGS[e.src] = im; }))));
-window.ccChunks = () => { if (!CAPCACHE && window.MO.captions) drawCaptions(window.MO.captions, -1); return CAPCACHE || []; };
+window.ccChunks = () => { if (((window.MO || {}).captions || {}).preset === "lockup" && window.ccLockup) return window.ccLockup(window.MO.captions, -1); if (!CAPCACHE && window.MO.captions) drawCaptions(window.MO.captions, -1); return CAPCACHE || []; };
 window.ccEase = ease;
+window.ccKit = { c, W, H, F, FPS, EL, IN, OUT, clamp, ease, rng, T, textW, drawText, applyPhase, boxOf, isHero, chunkWords };
 window.ccReady = true;
 })();

@@ -49,3 +49,5 @@ original code that follows the *ideas* below, or calls an external tool/model th
 - Particle-heavy hero moment → `burst`/`ring`; three.quarks only when 3D depth is the point.
 - Text behind the speaker → `motion matte` + `"behind": true`.
 - Low-res or > 1.5× zoom → Real-ESRGAN pre-pass.
+
+Motion libraries whose rendered clips can be placed on a reel (Opus Motion Library, libraries.dev) are covered in [libraries.md](libraries.md).

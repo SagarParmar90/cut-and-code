@@ -141,7 +141,7 @@ def build(name, src, file):
             )
             samples = np.frombuffer(raw, dtype="<f4")[: len(x)]
             x[: len(samples)] = samples
-        tempo = profile["measurements"]["tempo_bpm"] if profile else None
+        tempo = profile["measurements"].get("tempo_bpm") if profile else None
         compose(
             x, decisions, n, audio, cfg.get("music", False), cfg.get("effects", False),
             bpm=tempo or 120,

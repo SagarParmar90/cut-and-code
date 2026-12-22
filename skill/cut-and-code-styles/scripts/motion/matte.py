@@ -15,6 +15,14 @@ from pathlib import Path
 MODELS = Path(__file__).resolve().parents[2] / "assets" / "models"
 
 
+def snap_edges(img, m, r=9, eps=6e-4):
+    """Guided filter (He et al.): pulls the soft mask onto the real edges of the picture, so hair and sleeves hold up
+    on a flat colour. Plain box filters, no extra dependency."""
+    g = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255; box = lambda x: cv2.boxFilter(x, -1, (2 * r + 1, 2 * r + 1))
+    mg, mm = box(g), box(m); a = (box(g * m) - mg * mm) / (box(g * g) - mg * mg + eps); b = mm - a * mg
+    return np.clip(box(a) * g + box(b), 0, 1)
+
+
 def builtin(a):
     """MediaPipe selfie segmenter weights (Apache-2.0, 250 KB, bundled), run by OpenCV: no extra install, any CPU."""
     net = cv2.dnn.readNetFromTFLite(str(MODELS / "selfie_segmenter.tflite"))
@@ -31,7 +39,8 @@ def builtin(a):
         net.setInput(cv2.dnn.blobFromImage(img, 1 / 255, (256, 256)))
         m = cv2.resize(np.squeeze(net.forward()), (w, h), interpolation=cv2.INTER_CUBIC)
         m = m if prev is None or np.abs(m - prev).mean() > .12 else m * .7 + prev * .3  # calm edge flicker, reset on cuts
-        prev = m; m = cv2.GaussianBlur(np.clip((m - .35) / .4, 0, 1), (0, 0), 1.2)
+        prev = m; hard = np.clip((m - .3) / .35, 0, 1)
+        m = cv2.GaussianBlur(np.clip((snap_edges(img, hard) - .28) / .5, 0, 1), (0, 0), .8)
         enc.stdin.write((m * 255).astype(np.uint8).tobytes()); n += 1
     enc.stdin.close(); enc.wait(); dec.wait(); print({"frames": n, "model": "bundled selfie segmenter"})
 

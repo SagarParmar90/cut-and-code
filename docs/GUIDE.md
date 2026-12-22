@@ -8,6 +8,8 @@ python $CC doctor
 Run from a folder that holds your raw video. Projects are created under `work/<name>/`; keep project names simple (`reel`).
 
 ## 1. Pick a style
+Skip this for the Cut & Code house look: it is the default. `python $CC studio --video RAW --words WORDS` writes a directed first draft and opens the Studio. For another style:
+
 Match your video type to a style in the README table. You can pass a number, id, old name or a tag (`podcast`). Testing several styles? Use a different one per clip.
 
 ## 2. Prepare the raw

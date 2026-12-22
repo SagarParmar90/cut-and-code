@@ -4,12 +4,16 @@
 These checks fail that reel. They cannot judge taste, so the storyboard still has to be looked at.
 """
 # Elements that SHOW the spoken idea. The rest decorate or repeat it.
-SHOW = {"stat", "grid", "bars", "arrow", "image", "clip", "prompt", "steps", "filecard"}
-DECOR = {"burst", "ring", "glow", "wipe", "underline", "circle"}
+SHOW = {"stat", "grid", "bars", "arrow", "image", "clip", "prompt", "steps", "filecard", "pills"}
+DECOR = {"burst", "ring", "glow", "wipe", "underline", "circle", "pixels", "halftone", "streak", "halo", "cutzoom", "icon", "logo", "tag"}
 TEXTUAL = {"text", "title", "stat", "lower"}
 REQUIRED = {"text": ["text"], "stat": ["from", "to"], "bars": ["values"], "arrow": ["from", "to"], "image": ["src"],
             "clip": ["src"], "prompt": ["lines"], "steps": ["items"], "lower": ["title"], "title": [], "grid": [],
-            "underline": [], "circle": [], "burst": [], "ring": [], "glow": [], "wipe": [], "box": [], "filecard": []}
+            "underline": [], "circle": [], "burst": [], "ring": [], "glow": [], "wipe": [], "box": [], "filecard": [],
+            "giant": ["text"], "field": [], "look": ["kind"], "cutzoom": [], "pixels": [], "halftone": [], "streak": [], "halo": [], "tag": ["text"], "pills": ["items"],
+            "icon": ["name"], "logo": [], "endcard": []}
+LOOKS = {"mono", "halftone", "invert", "blur", "dim", "silhouette"}
+ICONS = {"bolt", "scissors", "rocket", "code"}
 GAP_S = 7.0        # longest stretch with captions only
 IDEA_EVERY_S = 10  # at least one shown idea per this many seconds
 
@@ -17,8 +21,17 @@ IDEA_EVERY_S = 10  # at least one shown idea per this many seconds
 def bbox(el):
     """Approximate box (x0, y0, x1, y1) in output pixels, or None when the element has no fixed place."""
     ty = el["type"]
-    if ty in ("wipe", "burst", "ring", "glow", "arrow", "underline", "circle", "box"):
+    if ty in ("wipe", "burst", "ring", "glow", "arrow", "underline", "circle", "box", "look", "cutzoom", "pixels", "halftone", "streak", "halo", "field", "endcard", "icon", "logo"):
         return None
+    if ty == "tag":
+        s = el.get("size", 34); w = len(el["text"]) * s * .75 + s * 1.9; x, y = el.get("x", 540), el.get("y", 300)
+        return x - w / 2, y - s, x + w / 2, y + s
+    if ty == "pills":
+        s, n = el.get("size", 56), len(el["items"])
+        return 170, el.get("y", 760), 910, el.get("y", 760) + n * s * 2 + (n - 1) * el.get("gap", 26)
+    if ty == "giant":
+        y = el.get("y", 450)
+        return 40, y - 300, 1040, y
     if ty == "title":
         y, size = el.get("y", 230), el.get("size", 88)
         lines = el.get("lines") or [{"text": el.get("text", "")}]
@@ -81,7 +94,17 @@ def check(motion, duration=None, edit_rows=None, faces=None):
             warn.append(f"{tag}: runs past the end of the reel, so its exit never plays")
         if el["type"] not in DECOR and el["type"] != "box" and not el.get("why"):
             issues.append(f"{tag}: add \"why\": which spoken idea this shows and why it moves this way")
+        if el["type"] == "look" and el["kind"] not in LOOKS: issues.append(f"{tag}: unknown kind. Use {', '.join(sorted(LOOKS))}")
+        for name in [el.get("name")] if el["type"] == "icon" else [x.get("icon") for x in el.get("items", []) if isinstance(x, dict)]:
+            if name and name not in ICONS: issues.append(f"{tag}: unknown icon {name!r}. Use {', '.join(sorted(ICONS))}")
         good.append((i, el))
+    # flashes: more than three in one second can trigger photosensitive seizures (WCAG 2.3.1)
+    hits = sorted([el["t"][0] + k * .25 for _, el in good if el["type"] == "look" and el["kind"] in ("silhouette", "invert") for k in range(el.get("pulses") or 1)]
+                  + [el.get("at", el["t"][0]) for _, el in good if el["type"] == "cutzoom" and el.get("flash") is not False])
+    for a, b in zip(hits, hits[3:]):
+        if b - a < 1:
+            issues.append(f"flashes: more than three between {a:.1f}s and {b:.1f}s, which is unsafe for photosensitive viewers. Space them out")
+            break
     # collisions
     boxes = [(i, el, bbox(el)) for i, el in good]
     for n, (i, a, ba) in enumerate(boxes):
@@ -96,13 +119,15 @@ def check(motion, duration=None, edit_rows=None, faces=None):
         if cap.get("words"):
             size = cap.get("size", 92)
             back = cap.get("behind")
+            lock = cap.get("preset") == "lockup"
+            up, down = (size * 2.2, size * 2.2) if lock else (size * .8, size * .5)  # a lockup stacks up to three lines round y
             for w in cap["words"]:
                 if back is True or any(s <= w["s"] < e for s, e in back or []):
                     continue  # behind the speaker, so behind the graphics too
                 if not a["t"][0] + .1 < w["s"] < a["t"][1] - .1 or any(s <= w["s"] < e for s, e in cap.get("skip", [])):
                     continue
                 y = next((v for s, e, v in cap.get("yAt", []) if s <= w["s"] < e), cap.get("y", 1360))
-                if ba[1] < y + size * .5 and ba[3] > y - size * .8 and not a.get("over"):
+                if ba[1] < y + down and ba[3] > y - up and not a.get("over"):
                     issues.append(f"{_name(i, a)}: captions run through it at {w['s']:.1f}s. Move it, or add a captions.yAt window")
                     break
     # face
@@ -122,7 +147,7 @@ def check(motion, duration=None, edit_rows=None, faces=None):
         need = max(1, int(duration // IDEA_EVERY_S))
         if len(ideas) + len(cards) < need:
             issues.append(f"direction: {len(ideas) + len(cards)} shown ideas in {duration:.0f}s, at least {need} needed. A title plus captions is a subtitle file, not an edit. Use {', '.join(sorted(SHOW))}")
-        spans = sorted([el["t"] for _, el in good if el["type"] not in ("wipe", "glow") and el["t"][1] - el["t"][0] < duration * .9] + [[a, b] for a, b, _ in cards])
+        spans = sorted([el["t"] for _, el in good if el["type"] not in ("wipe", "glow", "look", "cutzoom", "halo") and el["t"][1] - el["t"][0] < duration * .9] + [[a, b] for a, b, _ in cards])
         t, worst = 0.0, (0, 0)
         for a, b in spans + [[duration, duration]]:
             if a - t > worst[1] - worst[0]:

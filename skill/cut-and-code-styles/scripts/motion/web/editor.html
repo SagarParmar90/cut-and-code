@@ -5,10 +5,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:12px/1.4 var(--ui);heig
 body.noside{grid-template-columns:236px minmax(280px,1fr) 0 288px}body.noside #side{display:none}
 button,select,input,textarea{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:5px 8px;min-width:0}
 button{cursor:pointer;white-space:nowrap}button:hover{border-color:var(--line-2)}:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-button.p{background:var(--acc);border-color:var(--acc);color:var(--on-acc);font-weight:700}button.p:disabled{background:var(--field);color:var(--mute);border-color:var(--line);cursor:not-allowed}
+button.p{background:var(--grad,var(--acc));border-color:var(--acc);color:var(--on-acc);font-weight:700}button.p:disabled{background:var(--field);color:var(--mute);border-color:var(--line);cursor:not-allowed}
 button.q{background:none;border-color:transparent;color:var(--mute)}button.q:hover,button.q.on{color:var(--ink);background:var(--field)}
 header{grid-area:top;display:flex;align-items:center;gap:8px;padding:0 14px;background:var(--panel)}
-header .mark{font:800 15px var(--brand);letter-spacing:-.02em;margin-right:8px}header .mark b{color:var(--acc);margin:0 .22em}
+header .mark{display:flex;align-items:center;gap:10px;font:600 11px var(--ui);letter-spacing:.24em;margin-right:8px}header .mark svg{height:20px;fill:var(--acc)}
 #pname{color:var(--mute);border-left:1px solid var(--line);padding-left:12px}.sp{flex:1}
 #who{display:flex;align-items:center;gap:6px;color:var(--mute)}#who i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 11px var(--ui);color:var(--on-acc);margin-left:-8px;border:2px solid var(--panel)}#who i:first-child{margin-left:0}
 #status{color:var(--mute);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -52,7 +52,7 @@ h4{margin:0;padding:12px 14px 7px;font:700 11px var(--ui);color:var(--mute);disp
 @media(max-width:1180px){body{grid-template-columns:200px minmax(240px,1fr) 0 270px}#side{display:none}}
 @media(prefers-reduced-motion:reduce){.bar.new{animation:none}.cursor{transition:none}}
 </style></head><body>
-<header><span class="mark">cut<b>&</b>code</span><span id="pname"></span>
+<header><span class="mark" aria-label="Cut and Code"><svg viewBox="0 0 200 100" aria-hidden="true"><path d="M116 0H46A50 50 0 0 0 46 100H91L69 78.4H46A28.4 28.4 0 0 1 46 21.6H96ZM129 38H115.5Q110 38 106 42L83.4 64.4Q80.4 67.5 83.4 70.6L106 93Q110 97 115.5 97H130L103 67.5ZM151.5 38H165Q170.5 38 174.5 42L197.1 64.4Q200.1 67.5 197.1 70.6L174.5 93Q170.5 97 165 97H150.5L177.5 67.5Z"/></svg>CUT.AND.CODE</span><span id="pname"></span>
 <button id="undo" class="q" title="Undo (Ctrl+Z)">Undo</button><button id="redo" class="q" title="Redo (Ctrl+Shift+Z)">Redo</button><button id="replay" class="q" title="Watch the edit assemble layer by layer">Replay build</button><button id="tside" class="q on">Plan and log</button>
 <span class="sp"></span><span id="who"></span><span id="status" role="status"></span>
 <button id="check" title="Run the craft check">Check</button><button id="save">Save</button><button id="render">Render preview</button>
