@@ -12,7 +12,7 @@ Works as a Claude skill (`skill/cut-and-code-styles/SKILL.md`) and as a plain CL
 - **Your own sounds**: point it at your library once and it builds a pack. The public repo carries no sounds, see [sounds](skill/cut-and-code-styles/references/motion/sounds.md).
 - **Clips from motion libraries** go on the video as transparent overlays, see [libraries](skill/cut-and-code-styles/references/motion/libraries.md).
 - **Depth and layout**: type behind the speaker, and a speaker card that makes room for graphics.
-- **Cut & Code Studio**: a local timeline app that shows what your coding agent changes, live.
+- **Cut & Code Studio**: a local timeline app that shows your coding agent at work: its cursor adds layers one by one while the preview plays them.
 - **A craft gate** that refuses a reel made of only a title and captions.
 - **Hindi, Gujarati and Hinglish captions.**
 

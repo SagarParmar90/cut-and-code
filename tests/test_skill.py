@@ -153,6 +153,54 @@ class Sounds(Case):
         self.assertEqual([e["kind"] for e in ev], ["whoosh-big"])
 
 
+class Level(Case):
+    def test_effects_never_pass_the_ceiling(self):
+        import numpy as np
+        from motion import render
+        from scipy.io import wavfile
+        wavfile.write(self.d / "fx.wav", 48000, (np.sin(np.arange(96000) / 9) * 9000).astype(np.int16).repeat(2).reshape(-1, 2))  # stereo, like the real track
+        for peak in (-22.0, -45.0):
+            f = self.d / "v.mp4"  # a silent voice, so all that is left is the effects
+            sp.check_call(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=s=64x64:r=24:d=2", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", "2", "-c:a", "aac", str(f)])
+            render.level(f, -14.0, self.d / "fx.wav", peak)
+            raw = sp.check_output(["ffmpeg", "-v", "error", "-i", str(f), "-f", "f32le", "-"])
+            self.assertAlmostEqual(20 * np.log10(np.abs(np.frombuffer(raw, np.float32)).max()), peak, delta=1.5)
+
+
+class Layers(Case):
+    def setUp(self):
+        super().setUp()
+        w = self.d / "work" / "t"; w.mkdir(parents=True)
+        (w / "project.json").write_text("{}"); (w / "motion.json").write_text('{"elements": []}')
+
+    def layer(self, *a):
+        return cc(self.d, "motion", "layer", "t", *a)
+
+    def test_add_change_remove_and_log(self):
+        e = {"type": "giant", "t": [1, 2], "text": "hey", "y": 450, "why": "the promise"}
+        self.assertEqual(self.layer("add", json.dumps(e), "--by", "Ann").returncode, 0)
+        self.assertEqual(self.layer("set", "1", '{"text": "you"}').returncode, 0)
+        self.assertEqual(self.json("work/t/motion.json")["elements"][0]["text"], "you")
+        log = [json.loads(x) for x in (self.d / "work/t/activity.jsonl").read_text().splitlines()]
+        self.assertEqual((log[0]["by"], log[0]["el"]["type"]), ("Ann", "giant"))
+        self.assertEqual(self.layer("remove", "1").returncode, 0)
+        self.assertEqual(self.json("work/t/motion.json")["elements"], [])
+
+    def test_bad_layers_are_refused_and_leave_the_file_alone(self):
+        for bad in ('{"type": "nope", "t": [0, 1]}', '{"type": "giant", "t": [0, 1], "text": "x", "y": 400}', '{"type": "giant"}', "not json"):
+            r = self.layer("add", bad)
+            self.assertNotEqual(r.returncode, 0, bad); self.assertNotIn("Traceback", r.stderr)
+        self.assertNotEqual(self.layer("remove", "7").returncode, 0)
+        self.assertEqual(self.json("work/t/motion.json")["elements"], [])
+
+    def test_agents_working_at_once_lose_nothing(self):
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(6) as ex:
+            rs = list(ex.map(lambda i: self.layer("add", json.dumps({"type": "burst", "t": [i, i + .5], "x": 540, "y": 900}), "--by", f"A{i}"), range(6)))
+        self.assertEqual([r.returncode for r in rs], [0] * 6, rs[0].stderr)
+        self.assertEqual(len(self.json("work/t/motion.json")["elements"]), 6)
+
+
 class Build(Case):
     def test_studio_project_from_a_chat_plan(self):
         """Edit that runs past the file, a speaker card, and Studio serving only with its token."""

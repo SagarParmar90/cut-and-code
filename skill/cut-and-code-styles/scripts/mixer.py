@@ -1,6 +1,7 @@
 import numpy as np, scipy.signal as sig, scipy.io.wavfile as wav
 
 from motion import sfxpack
+from motion.sfx import PEAK as SFX_PEAK
 
 
 def compose(x, shots, N, folder, music_on, effects, bpm=120):
@@ -223,8 +224,8 @@ def compose(x, shots, N, folder, music_on, effects, bpm=120):
         :, None
     ]
     score = mix * (0.044 if music_on else 0) / rms(mix)
-    # pack sounds are already level-matched to the voice; generated ones are set by their overall level
-    sfx = hits * ((0.7 if effects else 0) if pack else (0.019 if effects else 0) / rms(hits))
+    # the same ceiling as the motion pass, so one setting rules every effect in the reel
+    sfx = hits * (10 ** (SFX_PEAK / 20) if effects else 0) / max(1e-5, np.abs(hits).max())
     music = score + sfx
     voice = voice * min(4, 0.158 / rms(voice))
     y = voice[:, None] + music

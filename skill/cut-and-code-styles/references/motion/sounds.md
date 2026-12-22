@@ -18,6 +18,13 @@ Every sound effect comes from the pack in `assets/sfx`: short cuts from the owne
 
 Set `"sfx": "kind"` on an element to change its sound, `"sfx": false` to silence it, `"sfxGain": 0.5` to turn it down. Sounds of one kind take turns. Sounds that would peak together are thinned to the strongest.
 
+## How loud
+One number sets it: how loud the loudest effect may get in the finished file, in dBFS. The voice is levelled to -14 LUFS first, so the number means the same in every reel.
+- **For every reel:** `PEAK` at the top of `scripts/motion/sfx.py`.
+- **For one reel:** `"sfxPeak": -28` in motion.json, `render --sfx-peak -28`, or the `Sound effects: Level` slider in the Studio, which you can hear while it plays.
+
+Lower is quieter: -12 is upfront, -22 sits under the voice, -45 is close to silent.
+
 ## Rebuild or extend the pack
 `cc.py motion sounds --build cuts.json --library "/path/to/Sound Effects"`. The library is only read. `cuts.json` is a list of `{"kind": "whoosh", "src": "Whooshes/file.mp3", "from": 0.2, "to": 0.9, "fadeOut": 0.1}`; the list used for the current pack is in `assets/sfx/cuts.json`.
 

@@ -4,7 +4,7 @@ const K = new URLSearchParams(location.search).get("k"), $ = (id) => document.ge
 const api = (p, opt = {}) => fetch(p + (p.includes("?") ? "&" : "?") + "k=" + K, { ...opt, headers: { "X-CC-Token": K, ...(opt.headers || {}) } });
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 const v = $("v"), mv = $("mv"), cv = $("c"), AMP = { sound: [], voice: [] };
-let M, SC = [], DUR = 10, sel = null, hist = [], fut = [], PX = 60, dirty = false, STAMP = null, VIDEO = null, REPLAY = null, seen = 0;
+let M, SC = [], DUR = 10, sel = null, hist = [], fut = [], PX = 60, dirty = false, STAMP = null, VIDEO = null, seen = 0;
 
 // type: [track, label, icon path]
 const TYPES = {
@@ -50,14 +50,14 @@ function swap(m) { m._assets = M._assets; m._clips = M._clips; m._scenes = SC.ma
 // ---------- load and stay in step with the file ----------
 async function load(first) {
   const r = await api("/motion"); if (!r.ok) return status("Could not read the plan file");
-  const d = await r.json(), old = M && !first ? strip(M).elements.map((e) => JSON.stringify(e)) : null;
-  SC = d.scenes; DUR = d.duration; STAMP = d.stamp; const keep = sel && M ? M.elements.indexOf(sel) : -1, cap = M && sel === M.captions;
+  const d = await r.json(), old = M && !first ? strip(M) : null; HOLD = true;
+  SC = d.scenes; DUR = d.duration; STAMP = d.stamp; FXDEF = d.sfxPeak; const keep = sel && M ? M.elements.indexOf(sel) : -1, cap = M && sel === M.captions;
   M = d.motion; M.elements = M.elements || []; M.elements.forEach((e) => (e.t = e.t.map((x) => +(+x).toFixed(3)))); M._scenes = SC.map((s) => s.slice(0, 4)); window.MO = M; window.ccReset(); await window.ccLoadImages();
-  sel = cap ? M.captions : M.elements[keep] || null; dirty = false; $("pname").textContent = d.project; $("fname").textContent = d.path;
-  if (d.matte && !mv.src) { mv.src = "/matte?k=" + K; window.ccPerson = person; }
-  const fresh = old ? M.elements.filter((e) => !old.includes(JSON.stringify(strip(e)))) : [];
-  brand(); layers(); timeline(fresh); inspect(); code(); api("/sounds").then((x) => x.json()).then((x) => { AMP.sound = x; timeline(); });
-  return fresh;
+  dirty = false; $("pname").textContent = d.project; $("fname").textContent = d.path; if (d.matte && !mv.src) { mv.src = "/matte?k=" + K; window.ccPerson = person; }
+  const from = old || (d.draft ? EMPTY() : null), ops = from ? diff(from, strip(M)) : [];
+  if (ops.length && WATCH && !document.hidden) { ops.forEach((o) => { if (o.op !== "remove" && o.e) o.e = M.elements.find((e) => JSON.stringify(strip(e)) === JSON.stringify(o.e)) || o.e; }); play(M, from, ops, old ? "Live edit" : "First draft", old ? null : "Cut & Code"); return ops; }
+  HOLD = false; sel = cap ? M.captions : M.elements[keep] || null; brand(); layers(); timeline(); inspect(); code(); hear(); api("/sounds").then((x) => x.json()).then((x) => { AMP.sound = x; timeline(); });
+  return ops;
 }
 let person_c = null, person_t = -1;
 function person() { // speaker cut-out for type behind them, from the matte video
@@ -69,29 +69,31 @@ function person() { // speaker cut-out for type behind them, from the matte vide
   const x = person_c.getContext("2d", { willReadFrequently: true }); x.globalCompositeOperation = "copy"; x.drawImage(mv, 0, 0, 270, 480); const d = x.getImageData(0, 0, 270, 480), p = d.data; for (let i = 0; i < p.length; i += 4) p[i + 3] = p[i]; x.putImageData(d, 0, 0); return person_c;
 }
 window.ccVideo = () => (v.readyState >= 2 ? v : null); // looks and cut moves redraw the picture itself
+let beating = false;
 async function pulse() {
+  if (beating) return; beating = true; // one at a time, or a slow answer would load the same change twice
   try {
     const p = await (await api("/pulse")).json();
     if (VIDEO && p.video !== VIDEO) { const t = v.currentTime; v.src = "/video?k=" + K + "&n=" + p.video; v.currentTime = t; } VIDEO = p.video;
-    if (STAMP && p.stamp !== STAMP && !REPLAY) { if (dirty) conflict(); else { const fresh = await load(); if (fresh && fresh.length) { const by = (p.log.filter((l) => l.by !== "Studio").pop() || {}).by || "Agent"; local(by, `changed ${fresh.length} layer${fresh.length > 1 ? "s" : ""}: ${fresh.slice(0, 3).map(label).join(", ")}`, fresh[0].t[0]); point(fresh[fresh.length - 1], by); } } }
-    log(p.log); status(p.busy ? "Rendering…" : dirty ? "Unsaved changes" : $("status").textContent.replace("Rendering…", "Render finished"));
-  } catch { status("Studio server stopped. Start it again to save."); }
+    LAST = p.log; if (STAMP && p.stamp !== STAMP && !LIVE) { if (dirty) conflict(); else { const ops = await load(); const own = (ops || []).filter((o) => !logged(o, p.log)); if (own.length) local(author(own[0], p.log, true), `changed ${own.length} thing${own.length > 1 ? "s" : ""}: ${own.slice(0, 3).map((o) => (o.e ? label(o.e) : "captions")).join(", ")}`, own[0].e ? own[0].e.t[0] : undefined); } }
+    speak(p.log);
+    log(p.log); if (!LIVE) status(p.busy ? "Rendering…" : dirty ? "Unsaved changes" : $("status").textContent.replace("Rendering…", "Render finished"));
+  } catch { status("Studio server stopped. Start it again to save."); } finally { beating = false; }
 }
 function conflict() { const n = $("note"); if (n.style.display === "flex") return; n.innerHTML = "An agent changed this edit while you were working. <button id=nT class=p>Load theirs</button><button id=nM>Keep mine</button>"; n.style.display = "flex"; $("nT").onclick = () => { snap(); n.style.display = "none"; load(); }; $("nM").onclick = async () => { STAMP = null; n.style.display = "none"; await save(); }; }
 const LOCAL = []; let LAST = [];
 function local(by, text, at, bad) { LOCAL.push({ ts: Date.now() / 1000, by, text, at, bad }); log(LAST); }
-const hue = (s) => { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 360; return s === "Studio" ? "var(--mute)" : `hsl(${h} 75% 70%)`; };
+const HUES = new Map(), hue = (s) => { if (s === "Studio") return "var(--mute)"; if (!HUES.has(s)) HUES.set(s, ["#d4f542", "#6fe0d5", "#c4a2ff", "#ff9dbb", "#ffc069", "#8fc4ff"][HUES.size % 6]); return HUES.get(s); }; // each agent keeps one colour
 function log(rows) {
   LAST = rows; const all = [...rows, ...LOCAL].sort((a, b) => a.ts - b.ts).slice(-120), key = all.length + ":" + (all.length ? all[all.length - 1].ts : 0); if (key === seen) return; seen = key;
   $("log").innerHTML = all.map((r) => `<div><time>${clock(r.ts)}</time><span class="${r.bad ? "bad" : ""}"><b style="color:${hue(r.by)}">${esc(r.by)}</b> ${esc(r.text)}${r.at != null ? ` <a data-t="${+r.at}">${(+r.at).toFixed(1)}s</a>` : ""}</span></div>`).join("") || '<p class="empty">What you and your agents change shows up here.</p>';
   $("log").querySelectorAll("a").forEach((a) => (a.onclick = () => (v.currentTime = +a.dataset.t))); $("log").scrollTop = 1e6;
   const who = [...new Set(all.filter((r) => r.by !== "Studio" && Date.now() / 1000 - r.ts < 600).map((r) => r.by))].slice(-4); $("who").innerHTML = who.map((w) => `<i style="background:${hue(w)}" title="${esc(w)}">${esc(w[0].toUpperCase())}</i>`).join("");
 }
-function point(e, by) { const c = $("cur"), b = [...document.querySelectorAll(".bar")].find((x) => x._el === e); if (!b) return; c.style.display = "block"; c.lastElementChild.textContent = by; c.style.left = b.offsetLeft + Math.min(40, b.offsetWidth / 2) + "px"; c.style.top = b.parentNode.offsetTop + $("tracks").offsetTop + 12 + "px"; clearTimeout(point.t); point.t = setTimeout(() => (c.style.display = "none"), 2600); }
 
 // ---------- frame loop ----------
 function loop() {
-  const t = v.currentTime || 0; if (M) { window.renderAt(REPLAY ? REPLAY.t : t); $("clock").textContent = t.toFixed(2) + " / " + DUR.toFixed(2); $("ph").style.left = t * PX + "px"; box(); wordsNow(); if (sel && sel.t) curve(); }
+  const t = v.currentTime || 0; if (M && !HOLD) { follow(); window.renderAt(t); $("clock").textContent = t.toFixed(2) + " / " + DUR.toFixed(2); $("ph").style.left = t * PX + "px"; box(); wordsNow(); if (sel && sel.t) curve(); }
   requestAnimationFrame(loop);
 }
 const CENTRED = ["text", "stat", "burst", "ring", "glow", "giant", "tag", "halo", "logo", "icon", "pixels", "streak", "halftone"], WHOLE = ["wipe", "look", "cutzoom", "field", "endcard"];
@@ -168,7 +170,7 @@ function remove() { if (!sel || sel === M.captions) return; snap(); M.elements =
 function wordsNow() { const W = $("words"); if (!W || sel !== M.captions) return; const t = v.currentTime; for (const d of W.children) { const w = M.captions.words[+d.dataset.i]; if (w) d.classList.toggle("now", t >= w.s && t < w.e); } }
 function brand() {
   const th = M.theme || (M.theme = {}), ids = [["accent", "Accent", "#d4f542"], ["ink", "Text", "#ffffff"], ["card", "Card", "#0e0e10"]].map((x) => [uid(), ...x]); ids.forEach(([id, k]) => bind(id, th, k, (e) => e.value));
-  $("brand").innerHTML = "<h4>Project colours</h4><div class=sw>" + ids.map(([id, k, n, d]) => `<label>${n}<input type=color id=${id} value="${esc(th[k] || d)}"></label>`).join("") + "</div>";
+  $("brand").innerHTML = "<h4>Project colours</h4><div class=sw>" + ids.map(([id, k, n, d]) => `<label>${n}<input type=color id=${id} value="${esc(th[k] || d)}"></label>`).join("") + "</div><h4>Sound effects <span>loudest, dB</span></h4>" + num("Level", M, "sfxPeak", -60, -6, 1, FXDEF);
 }
 
 // ---------- timeline ----------
@@ -178,7 +180,7 @@ function timeline(fresh = []) {
   $("ruler").innerHTML = Array.from({ length: Math.floor(DUR) + 1 }, (_, s) => `<div class=tick style="left:${s * PX}px">${s % 2 ? "" : `<span>${s}s</span>`}</div>`).join("");
   const track = (n) => { N.push(n); const d = document.createElement("div"); d.className = "track"; T.appendChild(d); return d; }, bar = (tr, a, b, c, cls, text) => { const d = document.createElement("div"); d.className = "bar " + cls; d.style.cssText = `left:${a * PX}px;width:${Math.max(4, (b - a) * PX - 2)}px;--c:${c}`; d.textContent = text; tr.appendChild(d); return d; };
   const sh = track("Shots"); SC.forEach((s) => (bar(sh, s[0], s[1], "var(--t-shot)", "shot", s[4]).onclick = () => (v.currentTime = s[0] + .02)));
-  if (M.captions && !(REPLAY && REPLAY.n < 1)) { const c = track("Captions"); for (const k of window.ccChunks()) bar(c, k.s, k.e, "var(--t-cap)", sel === M.captions ? "on" : "", k.ch.map((w) => w.w).join(" ")).onclick = () => { v.currentTime = k.s + .05; pick(M.captions, false); }; }
+  if (M.captions) { const c = track("Captions"); for (const k of window.ccChunks()) bar(c, k.s, k.e, "var(--t-cap)", sel === M.captions ? "on" : "", k.ch.map((w) => w.w).join(" ")).onclick = () => { v.currentTime = k.s + .05; pick(M.captions, false); }; }
   rows().forEach(([n, list]) => { const tr = track(n); list.forEach((e) => { const b = bar(tr, e.t[0], e.t[1], tint(e.type), (sel === e ? "on " : "") + (fresh.includes(e) ? "new" : ""), label(e)); b._el = e; b.insertAdjacentHTML("beforeend", '<span class="h l"></span><span class="h r"></span>'); b.onmousedown = (ev) => drag(ev, e, b); }); });
   const s = track("Sound"); AMP.sound.forEach((x) => { const d = document.createElement("div"); d.className = "dot"; d.title = x.kind; d.style.cssText = `left:${x.t * PX}px;height:${6 + 13 * Math.min(1, x.gain)}px`; s.appendChild(d); });
   const vo = track("Voice"), w = document.createElement("canvas"); vo.appendChild(w); w.width = wide * 2; w.height = 56; const g = w.getContext("2d"); g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--t-sound"); AMP.voice.forEach((p, i) => { const h = Math.max(2, p * 46); g.fillRect((i / 30) * PX * 2, 28 - h / 2, Math.max(1.5, (PX * 2) / 30 - 1.2), h); });
@@ -200,17 +202,10 @@ cv.onmousedown = (ev) => {
   const up = () => { removeEventListener("mousemove", go); removeEventListener("mouseup", up); if (moved) { snap(before); changed(false); inspect(); } }; addEventListener("mousemove", go); addEventListener("mouseup", up);
 };
 $("play").onclick = () => (v.paused ? v.play() : v.pause()); v.onplay = () => ($("play").textContent = "❚❚"); v.onpause = () => ($("play").textContent = "▶"); $("tsafe").onclick = (e) => { $("frame").classList.toggle("safe"); e.target.classList.toggle("on"); }; $("tside").onclick = (e) => { document.body.classList.toggle("noside"); e.target.classList.toggle("on"); timeline(); };
-// Replay the edit being assembled: empty stage first, then every real layer in reel order.
-$("replay").onclick = async () => {
-  if (REPLAY) { REPLAY.stop = true; return; } if (dirty && !(await save())) return; const full = M, order = [...full.elements].sort((a, b) => a.t[0] - b.t[0]), wait = (ms) => new Promise((r) => setTimeout(r, ms)); v.pause(); sel = null; REPLAY = { n: 0, t: 0 }; $("replay").textContent = "Stop"; $("frame").classList.add("blank");
-  M = { ...full, elements: [], captions: null, _scenes: [] }; window.MO = M; window.ccReset(); inspect(); layers(); timeline(); await wait(900); $("frame").classList.remove("blank"); await wait(500); M = { ...full, elements: [] }; window.MO = M; REPLAY.n = 1; window.ccReset(); layers(); timeline(); code(); await wait(500);
-  for (const e of order) { if (REPLAY.stop) break; M.elements.push(e); REPLAY.t = Math.min(e.t[1] - .1, e.t[0] + .8); v.currentTime = REPLAY.t; window.ccReset(); layers(); timeline([e]); code(); reveal(); point(e, (TYPES[e.type] || ["", e.type])[1]); await wait(620); }
-  M = full; window.MO = M; const stop = REPLAY.stop; REPLAY = null; $("replay").textContent = "Replay build"; window.ccReset(); layers(); timeline(); code(); v.currentTime = 0; if (!stop) v.play().catch(() => {});
-};
 // ---------- save, check, render ----------
-async function travel(from, to) { if (!from.length || REPLAY) return; to.push(JSON.stringify(strip(M))); await swap(JSON.parse(from.pop())); dirty = true; status("Unsaved changes"); layers(); timeline(); inspect(); brand(); code(); }
+async function travel(from, to) { if (!from.length || LIVE) return; to.push(JSON.stringify(strip(M))); await swap(JSON.parse(from.pop())); dirty = true; status("Unsaved changes"); layers(); timeline(); inspect(); brand(); code(); }
 $("undo").onclick = () => travel(hist, fut); $("redo").onclick = () => travel(fut, hist);
-async function save() { if (REPLAY) return false; const r = await api("/motion", { method: "POST", body: JSON.stringify(strip(M)), headers: STAMP ? { "X-CC-Stamp": STAMP } : {} }), j = await r.json(); if (j.conflict) { conflict(); return false; } if (j.error) { status(j.error); return false; } STAMP = j.stamp; dirty = false; status("Saved"); local("You", "saved the edit"); api("/sounds").then((x) => x.json()).then((x) => { AMP.sound = x; timeline(); }); return true; }
+async function save() { if (LIVE) return false; const r = await api("/motion", { method: "POST", body: JSON.stringify(strip(M)), headers: STAMP ? { "X-CC-Stamp": STAMP } : {} }), j = await r.json(); if (j.conflict) { conflict(); return false; } if (j.error) { status(j.error); return false; } STAMP = j.stamp; dirty = false; status("Saved"); local("You", "saved the edit"); api("/sounds").then((x) => x.json()).then((x) => { AMP.sound = x; timeline(); }); hear(); return true; }
 $("save").onclick = save;
 $("check").onclick = async () => { if (dirty && !(await save())) return; status("Checking…"); const j = await (await api("/check")).json(), n = j.issues.length, b = $("check"); b.textContent = n ? `${n} to fix` : "Passed"; b.className = n ? "bad" : "good"; status(n ? "See Activity for what to fix" : "Craft check passed"); if (!n) local("Check", "passed"); j.issues.forEach((x) => local("Check", x, undefined, true)); j.warnings.forEach((x) => local("Check", x)); };
 async function job(path, body) { if (dirty && !(await save())) return; const j = await (await api(path, { method: "POST", body: JSON.stringify(body || {}) })).json(); if (j.error) return status(j.error); status("Rendering…"); const go = setInterval(async () => { const s = await (await api("/status")).json(); if (s.busy) return; clearInterval(go); status(s.log.startsWith("render failed") ? s.log : "Render finished"); if (s.last && !s.log.startsWith("render failed")) { const n = $("note"); n.innerHTML = `Your ${path === "/export" ? "final video" : "preview"} is ready. <button class=p id=nO>Open it</button><button id=nX>Close</button>`; n.style.display = "flex"; $("nO").onclick = () => { open("/last?k=" + K, "_blank"); n.style.display = "none"; }; $("nX").onclick = () => (n.style.display = "none"); } }, 1500); }
@@ -218,5 +213,6 @@ const gate = () => ($("export").disabled = !$("approve").checked); $("approve").
 addEventListener("keydown", (e) => { const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName), mod = e.ctrlKey || e.metaKey; if (mod && e.key === "s") { e.preventDefault(); save(); } if (typing) return; if (e.code === "Space" && document.activeElement.tagName !== "BUTTON") { e.preventDefault(); $("play").click(); }
   if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); $(e.shiftKey ? "redo" : "undo").click(); } if (["Delete", "Backspace"].includes(e.key)) remove(); if (e.key === "ArrowLeft" || e.key === "ArrowRight") v.currentTime = Math.max(0, Math.min(DUR, v.currentTime + (e.key === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 1 : F))); });
 addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } }); addEventListener("resize", () => M && timeline());
-library(); v.src = "/video?k=" + K; load(true).then(() => { loop(); pulse(); setInterval(pulse, 1200); api("/peaks").then((r) => r.json()).then((p) => { AMP.voice = p; timeline(); }); });
+/*LIVEJS*/
+library(); v.src = "/video?k=" + K; load(true).then(() => { loop(); pulse(); setInterval(pulse, 700); api("/peaks").then((r) => r.json()).then((p) => { AMP.voice = p; timeline(); }); });
 })();

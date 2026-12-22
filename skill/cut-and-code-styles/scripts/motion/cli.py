@@ -127,7 +127,7 @@ def plan(a):
             els.append({"type": "text", "t": [round(t0 + .05, 2), round(t1, 2)], "text": spoken[:40] or "TODO", "size": 110, "y": 900, "in": "pop-oversize", "out": "accel-up", "todo": "art-direct: replace with stat/grid/bars/arrow that SHOWS this line"})
     if brand.get("logo"):
         els.append({"type": "image", "src": brand["logo"], "t": [0.0, round(rows[-1][1], 2)], "x": 820, "y": 110, "w": 180, "h": 180, "fit": "contain", "push": 0, "in": "pop-oversize", "out": "cut", "why": "logo holds to the last frame"})
-    motion = {"fps": 24, "style": a.style, "theme": prof["theme"], "captions": cap, "elements": els, "finish": prof["finish"], "sfx": True, "sfxGain": .7}
+    motion = {"fps": 24, "style": a.style, "theme": prof["theme"], "captions": cap, "elements": els, "finish": prof["finish"], "sfx": True}
     if any(e.get("behind") for e in els): motion["matte"] = "matte.mp4"  # motion matte writes it after the build
     Path(a.out).write_text(json.dumps(motion, indent=1, ensure_ascii=False), encoding="utf-8")
     if a.camera:  # fill moves on talking shots that have none, rhythm from the profile
@@ -194,6 +194,41 @@ def lint_issues(a):
     return issues, warn
 
 
+def layer(a, st):
+    from motion import craft, editor
+    path = Path(a.motion) if a.motion else st.base / "motion.json"; st.check(path.is_file(), f"No plan at {path}")
+    names = lambda m: [f"{i + 1}. {e['type']} {e['t'][0]:.2f} to {e['t'][1]:.2f} s  {e.get('text') or e.get('title') or e.get('name') or ''}" for i, e in enumerate(m.get("elements", []))]
+    if a.do == "list": return print("\n".join(names(json.loads(path.read_text(encoding="utf-8")))) or "No layers yet")
+    st.check(len(a.rest) == {"add": 1, "set": 2, "remove": 1}[a.do], "Use: add JSON | set NUMBER JSON | remove NUMBER")
+    new = None
+    if a.do != "remove":
+        raw = a.rest[-1]; raw = sys.stdin.read() if raw == "-" else Path(raw).read_text(encoding="utf-8-sig") if not raw.lstrip().startswith("{") else raw
+        try: new = json.loads(raw)
+        except ValueError as e: raise SystemExit(f"The layer is not valid JSON: {e}")
+        st.check(isinstance(new, dict), "A layer is one JSON object")
+
+    def change(m):
+        els = m.setdefault("elements", []); old = None
+        if a.do != "add":
+            st.check(a.rest[0].isdigit() and 1 <= int(a.rest[0]) <= len(els), f"There is no layer {a.rest[0]}. Layers:\n" + "\n".join(names(m))); old = els[int(a.rest[0]) - 1]
+        if a.do == "remove": els.remove(old); return old
+        e = {**(old or {}), **new}; known = set(craft.REQUIRED)
+        st.check(e.get("type") in known, f"Unknown layer type {e.get('type')!r}. Known: {', '.join(sorted(known))}")
+        t = e.get("t"); st.check(isinstance(t, list) and len(t) == 2 and all(isinstance(x, (int, float)) for x in t) and t[0] < t[1], 'Every layer needs "t": [start, end] in seconds')
+        missing = [k for k in craft.REQUIRED.get(e["type"], []) if k not in e]; st.check(not missing, f"{e['type']} needs {', '.join(missing)}")
+        st.check(bool(e.get("why")) or e["type"] in craft.DECOR, 'Every layer needs a "why": the spoken idea it shows')
+        if (e.get("behind") or e["type"] == "look" and e.get("on", "all") != "all") and not m.get("matte"):
+            if (path.parent / "matte.mp4").is_file(): m["matte"] = "matte.mp4"
+            else: print("This layer needs the speaker cut out: run `motion matte` on work/PROJECT/source.mp4", file=sys.stderr)
+        if old: els[els.index(old)] = e
+        else: els.append(e)
+        return e
+    e = editor.edit_layers(path, change); verb = {"add": "added", "set": "changed", "remove": "removed"}[a.do]
+    what = e.get("text") or e.get("title") or e.get("name") or ""
+    editor.note(st.base, a.by, f"{verb} {e['type']}{': ' + str(what) if what else ''}{' (' + e['why'] + ')' if a.do == 'add' and e.get('why') else ''}", e["t"][0], {"type": e["type"], "t": round(e["t"][0], 3)})
+    print(f"{verb} {e['type']} at {e['t'][0]:.2f} s")
+
+
 def main(argv, leave=True):
     p = argparse.ArgumentParser(prog="cc.py motion"); sub = p.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("reframe"); r.add_argument("src"); r.add_argument("out"); r.add_argument("--headroom", default="auto"); r.add_argument("--prefer", default="speaker", choices=["speaker", "largest", "left", "right"]); r.add_argument("--hold", default="2.0")
@@ -201,13 +236,16 @@ def main(argv, leave=True):
     q.add_argument("--out", required=True); q.add_argument("--hero"); q.add_argument("--title", help="Hook title, lines split with |"); q.add_argument("--brand")
     q.add_argument("--camera", action="store_true", help="also write eased camera moves into edit.json"); q.add_argument("--focus", help="x,y of the face in output px")
     l = sub.add_parser("lint"); l.add_argument("--motion", required=True); l.add_argument("--edit"); l.add_argument("--video", help="built source.mp4: also checks that nothing covers the speaker's face")
-    d = sub.add_parser("render"); d.add_argument("project"); d.add_argument("--motion", required=True); d.add_argument("--width", type=int, choices=[540, 1080], default=540); d.add_argument("--approved-revision")
+    d = sub.add_parser("render"); d.add_argument("project"); d.add_argument("--motion", required=True); d.add_argument("--width", type=int, choices=[540, 1080], default=540); d.add_argument("--approved-revision"); d.add_argument("--sfx-peak", type=float, help="how loud the loudest sound effect is, in dBFS (0 is full scale, -45 is nearly silent). Saved in motion.json")
     bd = sub.add_parser("board"); bd.add_argument("project"); bd.add_argument("--motion", required=True); bd.add_argument("--out", required=True); bd.add_argument("--at", help="times in seconds, split with commas"); bd.add_argument("--tile", type=int, default=270)
     mt = sub.add_parser("matte"); mt.add_argument("src"); mt.add_argument("out"); mt.add_argument("--model")
     rc = sub.add_parser("roughcut"); rc.add_argument("--words", required=True); rc.add_argument("--out", required=True); rc.add_argument("--gap", default="0.4"); rc.add_argument("--pad", default="0.12"); rc.add_argument("--start"); rc.add_argument("--end")
     e = sub.add_parser("editor"); e.add_argument("project"); e.add_argument("--motion", required=True); e.add_argument("--port", type=int, default=0); e.add_argument("--no-open", action="store_true")
     so = sub.add_parser("sounds", help="list the sound pack, or rebuild it from the owner's library"); so.add_argument("--build", help="cuts.json: which part of which file becomes which kind"); so.add_argument("--library", help="folder the cuts are taken from (read only)")
     nt = sub.add_parser("note", help="write one line to the Studio activity log, so the user sees what you are doing"); nt.add_argument("project"); nt.add_argument("text"); nt.add_argument("--by", default="Agent"); nt.add_argument("--at", type=float, help="reel time in seconds this is about")
+    ly = sub.add_parser("layer", help="add, change or remove ONE layer, so the user watches it happen in the Studio")
+    ly.add_argument("project"); ly.add_argument("do", choices=["add", "set", "remove", "list"]); ly.add_argument("rest", nargs="*", help="add JSON | set NUMBER JSON | remove NUMBER. JSON may be a file name, or - for standard input")
+    ly.add_argument("--by", default="Agent"); ly.add_argument("--motion", help="default: work/PROJECT/motion.json")
     a = p.parse_args(argv)
     if a.cmd == "reframe":
         import subprocess as sp
@@ -237,7 +275,11 @@ def main(argv, leave=True):
         from motion import editor
         st.check((st.base / "project.json").is_file(), f"No project at {st.base}")
         return editor.note(st.base, a.by, a.text, a.at)
+    if a.cmd == "layer": return layer(a, st)
     if a.cmd == "render":
+        if a.sfx_peak is not None:
+            m = json.loads(Path(a.motion).read_text(encoding="utf-8")); m["sfxPeak"] = a.sfx_peak
+            Path(a.motion).write_text(json.dumps(m, indent=1, ensure_ascii=False), encoding="utf-8")
         from motion import render as R
         return R.render(st.base, a.motion, 1080 if a.approved_revision else a.width, a.approved_revision)
     if a.cmd == "board":

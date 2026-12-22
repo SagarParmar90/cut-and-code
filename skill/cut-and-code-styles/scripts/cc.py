@@ -60,7 +60,7 @@ def studio(video, words, plan, name, open_browser):
                 look = json.loads((cli.REF / "profiles.json").read_text(encoding="utf-8"))["cut-and-code"]["captions"]
                 motion["captions"] = {**look, "hero": [], **(motion.get("captions") or {}), "words": cli.to_output_times(timed, edit)}
         motion.setdefault("theme", {"accent": "#D4F542", "ink": "#F0EDE6", "card": "#0D0D0D"})
-        for key, val in dict(fps=24, sfx=True, sfxGain=0.7, finish={}, elements=[]).items():
+        for key, val in dict(fps=24, sfx=True, finish={}, elements=[]).items():
             motion.setdefault(key, val)
         st.WORK.mkdir(parents=True, exist_ok=True)
         recipe = st.WORK / f".{name}-edit.json"
@@ -75,6 +75,7 @@ def studio(video, words, plan, name, open_browser):
             cli.main(["matte", str(st.base / "source.mp4"), str(st.base / "matte.mp4")], leave=False)
             motion["matte"] = "matte.mp4"
         (st.base / "motion.json").write_text(json.dumps(motion, indent=1, ensure_ascii=False), encoding="utf-8")
+        (st.base / ".first-draft").touch()  # the Studio shows this draft being built, once
     else:
         print(f"Opening the existing project {name}. Use --name for a new one.", file=sys.stderr)
     editor.serve(st.base, st.base / "motion.json", 0, open_browser)

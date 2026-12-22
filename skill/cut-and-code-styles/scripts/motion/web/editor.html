@@ -46,14 +46,19 @@ h4{margin:0;padding:12px 14px 7px;font:700 11px var(--ui);color:var(--mute);disp
 .bar.new{animation:land .5s cubic-bezier(.16,1,.3,1)}@keyframes land{from{transform:translateY(-16px) scale(1.06);opacity:0}}
 .dot{position:absolute;bottom:4px;width:3px;border-radius:2px;background:var(--mute)}
 #ph{position:absolute;top:0;bottom:0;width:1.5px;background:var(--acc);z-index:3;pointer-events:none}#ph:before{content:"";position:absolute;top:0;left:-5px;border:6px solid transparent;border-top-color:var(--acc)}
-.cursor{position:absolute;z-index:5;pointer-events:none;transition:left .35s cubic-bezier(.16,1,.3,1),top .35s cubic-bezier(.16,1,.3,1);display:none}.cursor svg{width:16px;height:16px;fill:var(--acc);stroke:var(--on-acc);stroke-width:1.5}.cursor span{position:absolute;left:13px;top:13px;background:var(--acc);color:var(--on-acc);border-radius:5px;padding:1px 7px;font-weight:700;white-space:nowrap}
+.agent{position:fixed;left:0;top:0;z-index:20;pointer-events:none;transition:transform .42s cubic-bezier(.3,.9,.3,1),opacity .4s;color:var(--on-acc)}.agent.idle{opacity:.35}
+.agent svg{width:20px;height:20px;fill:var(--a);stroke:var(--on-acc);stroke-width:1.2;display:block;transition:scale .12s;transform-origin:0 0}.agent.down svg{scale:.78}
+.agent b,.agent p{position:absolute;left:16px;white-space:nowrap;background:var(--a);margin:0;padding:2px 9px}.agent b{top:17px;border-radius:3px 9px 9px 9px;font-weight:700}.agent p{top:41px;border-radius:8px;background:var(--raise);color:var(--ink);border:1px solid var(--a);width:max-content;max-width:230px;white-space:normal}.agent p:empty,.agent em{display:none}
+.agent.carry em{display:block;position:absolute;left:16px;top:-22px;font-style:normal;font-size:11px;line-height:20px;padding:0 8px;border-radius:5px;background:var(--c);white-space:nowrap;opacity:.9}.agent.flip b,.agent.flip p{left:auto;right:4px}.agent.flip.carry em{left:auto;right:4px}
+#lib button.press{border-color:var(--c);background:var(--field);scale:.95}.bar.press{filter:brightness(1.35)}
+#live:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--line-2);margin-right:6px}#live.on:before{background:var(--acc)}#live.busy:before{animation:beat 1s infinite}@keyframes beat{50%{opacity:.25}}
 #note{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:var(--raise);border:1px solid var(--acc);border-radius:var(--r);padding:10px 14px;display:none;gap:10px;align-items:center;z-index:9}
 .empty{color:var(--mute);padding:4px 0}
 @media(max-width:1180px){body{grid-template-columns:200px minmax(240px,1fr) 0 270px}#side{display:none}}
-@media(prefers-reduced-motion:reduce){.bar.new{animation:none}.cursor{transition:none}}
+@media(prefers-reduced-motion:reduce){.bar.new{animation:none}.agent{transition:none}#live.busy:before{animation:none}}
 </style></head><body>
 <header><span class="mark" aria-label="Cut and Code"><svg viewBox="0 0 200 100" aria-hidden="true"><path d="M116 0H46A50 50 0 0 0 46 100H91L69 78.4H46A28.4 28.4 0 0 1 46 21.6H96ZM129 38H115.5Q110 38 106 42L83.4 64.4Q80.4 67.5 83.4 70.6L106 93Q110 97 115.5 97H130L103 67.5ZM151.5 38H165Q170.5 38 174.5 42L197.1 64.4Q200.1 67.5 197.1 70.6L174.5 93Q170.5 97 165 97H150.5L177.5 67.5Z"/></svg>CUT.AND.CODE</span><span id="pname"></span>
-<button id="undo" class="q" title="Undo (Ctrl+Z)">Undo</button><button id="redo" class="q" title="Redo (Ctrl+Shift+Z)">Redo</button><button id="replay" class="q" title="Watch the edit assemble layer by layer">Replay build</button><button id="tside" class="q on">Plan and log</button>
+<button id="undo" class="q" title="Undo (Ctrl+Z)">Undo</button><button id="redo" class="q" title="Redo (Ctrl+Shift+Z)">Redo</button><button id="live" class="q on" title="Watch agents make their changes one by one. Off: changes appear at once">Live</button><button id="replay" class="q" title="Watch the edit assemble layer by layer">Replay build</button><button id="tside" class="q on">Plan and log</button>
 <span class="sp"></span><span id="who"></span><span id="status" role="status"></span>
 <button id="check" title="Run the craft check">Check</button><button id="save">Save</button><button id="render">Render preview</button>
 <label title="Final export needs your approval"><input type="checkbox" id="approve"> I approve</label><button id="export" class="p" disabled>Export</button></header>
@@ -62,7 +67,7 @@ h4{margin:0;padding:12px 14px 7px;font:700 11px var(--ui);color:var(--mute);disp
 <div id="bar"><button id="play" aria-label="Play">▶</button><span id="clock">0.00</span><button id="tsafe" class="q" title="Area not covered by app buttons">Safe area</button></div></main>
 <div id="side"><div><h4><span id="fname">motion.json</span><button id="apply" class="q" hidden>Apply</button></h4><textarea id="code" spellcheck="false" aria-label="Edit plan as JSON"></textarea></div><div><h4>Activity</h4><div id="log"></div></div></div>
 <div id="right" class="panel"><div id="insp"></div><div id="brand"></div></div>
-<div id="tl"><div id="names"></div><div id="tlin"><div id="ruler"></div><div id="tracks"></div><div id="ph"></div><div class="cursor" id="cur"><svg viewBox="0 0 16 16"><path d="M1 1l5 13 2-6 6-2z"/></svg><span></span></div></div></div>
+<div id="tl"><div id="names"></div><div id="tlin"><div id="ruler"></div><div id="tracks"></div><div id="ph"></div></div></div>
 <div id="note" role="alert"></div><input type="file" id="bFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
 <video id="mv" muted preload="auto" playsinline hidden></video>
 <script>window.MO={elements:[]};</script><script>/*MOTIONJS*/</script><script>/*EDITORJS*/</script></body></html>

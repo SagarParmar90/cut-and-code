@@ -4,7 +4,7 @@
 
 Serves on 127.0.0.1 only, with a random token in the URL. The stage runs the SAME motion.js the renderer uses, so
 what you see is what renders. It stays in step with coding agents: when an agent rewrites motion.json on disk, the
-open Studio shows the new layers and logs them. `motion note PROJECT "text" --by NAME` adds a line to that log.
+open Studio carries out the changes one by one with that agent's cursor (web/live.js) and logs them. `motion note PROJECT "text" --by NAME` adds a line to that log.
 Saves keep the previous version in history/. "Export final" renders 1080p only after the approval box is ticked.
 """
 import json, mimetypes, os, re, secrets, shutil, sys, threading, time, webbrowser
@@ -15,9 +15,27 @@ from urllib.parse import urlparse, parse_qs
 HERE = Path(__file__).parent
 
 
-def note(project_dir, by, text, at=None):
-    row = {"ts": round(time.time(), 2), "by": str(by)[:40], "text": str(text)[:300], **({"at": round(at, 2)} if at is not None else {})}
+def note(project_dir, by, text, at=None, el=None):
+    row = {**({"el": el} if el else {}), "ts": round(time.time(), 2), "by": str(by)[:40], "text": str(text)[:300], **({"at": round(at, 2)} if at is not None else {})}
     with open(Path(project_dir) / "activity.jsonl", "a", encoding="utf-8") as f: f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def edit_layers(motion_path, change):
+    """Read, change and save a plan as one step, so agents working at the same time never lose each other's layers."""
+    lock = motion_path.with_suffix(".lock")
+    for _ in range(200):
+        try: os.close(os.open(lock, os.O_CREAT | os.O_EXCL)); break
+        except FileExistsError:
+            try:
+                if time.time() - lock.stat().st_mtime > 10: lock.unlink()  # left behind by a program that died
+            except FileNotFoundError: pass
+            time.sleep(.05)
+    else: raise SystemExit("Another program is holding the plan file. Try again.")
+    try:
+        m = json.loads(motion_path.read_text(encoding="utf-8")); out = change(m)
+        tmp = motion_path.with_suffix(".tmp"); tmp.write_text(json.dumps(m, indent=1, ensure_ascii=False), encoding="utf-8"); os.replace(tmp, motion_path)
+        return out
+    finally: lock.unlink(missing_ok=True)
 
 
 def activity(project_dir, last=200):
@@ -41,14 +59,15 @@ def peaks(video, per_second=30):
 
 def serve(project_dir, motion_path, port=0, open_browser=True):
     from motion import render as R
+    from motion.sfx import PEAK
     token = secrets.token_urlsafe(12)
-    state = {"job": None, "log": "", "last": None, "base": project_dir / "source.mp4", "peaks": None}
+    state = {"job": None, "log": "", "last": None, "base": project_dir / "source.mp4", "peaks": None}; lock = threading.Lock()
     assets_dir = motion_path.parent / "assets"
 
     def page():
         h = (HERE / "web" / "editor.html").read_text(encoding="utf-8")
         return (h.replace("/*TOKENS*/", (HERE / "web" / "studio-tokens.css").read_text(encoding="utf-8")).replace("/*FONTS*/", R.fonts_css()).replace("/*MOTIONJS*/", R.engine_js())
-                 .replace("/*EDITORJS*/", (HERE / "web" / "editor.js").read_text(encoding="utf-8")))
+                 .replace("/*EDITORJS*/", (HERE / "web" / "editor.js").read_text(encoding="utf-8").replace("/*LIVEJS*/", (HERE / "web" / "live.js").read_text(encoding="utf-8"))))
 
     def scenes():
         proj = json.loads((project_dir / "project.json").read_text(encoding="utf-8")); t0, out = 0.0, []
@@ -69,6 +88,11 @@ def serve(project_dir, motion_path, port=0, open_browser=True):
         finally:
             state["job"] = None
 
+    def draft():  # a first draft is shown being built, once
+        f = project_dir / ".first-draft"
+        if not f.is_file(): return False
+        f.unlink(); return True
+
     def stamp(): return str(motion_path.stat().st_mtime_ns)
 
     def check():
@@ -88,6 +112,14 @@ def serve(project_dir, motion_path, port=0, open_browser=True):
         from styles import expand
         ep = project_dir / "recipe.json"
         return S.events_from(json.loads(motion_path.read_text(encoding="utf-8")), expand(json.loads(ep.read_text(encoding="utf-8")))[0] if ep.is_file() else None)
+
+    def effects():  # the reel's effects track for the stage, cut fresh when the plan changes
+        from motion import sfx as S
+        f = project_dir / "cache" / "studio-sfx.wav"; f.parent.mkdir(exist_ok=True)
+        with lock:
+            if state.get("sfx") != stamp():
+                state["sfx"] = stamp(); S.track(project_dir, json.loads(motion_path.read_text(encoding="utf-8")), scenes()[1], f, full_scale=True)
+        return f
 
     def draw_engine():  # reels with engine cards: show them on the stage too, once they are drawn
         try:
@@ -140,13 +172,14 @@ def serve(project_dir, motion_path, port=0, open_browser=True):
                 sc, dur = scenes(); m = json.loads(motion_path.read_text(encoding="utf-8"))
                 m = R.with_assets(m, motion_path.parent)
                 return self.ok({"motion": m, "scenes": sc, "duration": dur, "project": project_dir.name, "stamp": stamp(), "matte": bool(m.get("matte")),
-                                "path": motion_path.name})
+                                "path": motion_path.name, "sfxPeak": PEAK, "draft": draft()})
             if u.path == "/matte":
                 m = json.loads(motion_path.read_text(encoding="utf-8")); f = motion_path.parent / m["matte"] if m.get("matte") else None
                 return self.file(f) if f and f.is_file() else self.ok({"error": "no matte"}, code=404)
             if u.path == "/peaks":
                 if state["peaks"] is None: state["peaks"] = peaks(project_dir / "source.mp4")
                 return self.ok(state["peaks"])
+            if u.path == "/sfx": return self.file(effects())
             if u.path == "/sounds": return self.ok(sounds())
             if u.path == "/check":
                 try: return self.ok(check())

@@ -6,6 +6,7 @@ Without --approved-revision it writes a PREVIEW (work/PROJECT/previews/). Final 
 printed by `motion lint`. Overlay frames are rendered by stepping a deterministic clock in headless Chrome.
 """
 import base64, hashlib, json, re, subprocess as sp, sys, time
+import numpy as np
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -36,6 +37,9 @@ def has_alpha(f):
     return tag or bool(re.match(r"(yuva|rgba|bgra|argb|abgr|gbrap)", d.get("pix_fmt", ""))), d["codec_name"]
 
 
+_CLIPS = {}  # decoded clips, so the Studio does not decode them again on every live edit
+
+
 def clip_frames(e, root):
     """B-roll as 24 fps data URIs from `from` seconds, sized to its card. Clips with transparency keep it (rendered
     motion graphics from Remotion, After Effects and similar)."""
@@ -45,21 +49,45 @@ def clip_frames(e, root):
     dur = min(8.0, e["t"][1] - e["t"][0]); w = int(min(1080, e.get("w", 900)) // 2 * 2)
     alpha, codec = has_alpha(f); ext, mt = ("png", "image/png") if alpha else ("jpg", "image/jpeg")
     if alpha: e["alpha"] = True
+    key = (str(f), f.stat().st_mtime_ns, e.get("from", 0), dur, w)
+    if key in _CLIPS: return _CLIPS[key]
     dec = ["-c:v", "libvpx-vp9" if codec == "vp9" else "libvpx"] if alpha and codec in ("vp8", "vp9") else []
     with tempfile.TemporaryDirectory() as td:
         sp.run(["ffmpeg", "-v", "error", *dec, "-ss", str(e.get("from", 0)), "-t", str(dur + .1), "-i", str(f), "-an", "-vf", f"fps=24,scale={w}:-2", *(["-pix_fmt", "rgba"] if alpha else ["-q:v", "4"]), f"{td}/%04d.{ext}"], check=True)
-        return [f"data:{mt};base64," + base64.b64encode(p.read_bytes()).decode() for p in sorted(Path(td).glob("*." + ext))]
+        frames = [f"data:{mt};base64," + base64.b64encode(p.read_bytes()).decode() for p in sorted(Path(td).glob("*." + ext))]
+    if len(_CLIPS) > 12: _CLIPS.clear()
+    _CLIPS[key] = frames
+    return frames
 
 
-def level(path, target=-14.0):
-    """Bring the finished mix to the social delivery level. The engine's own mix lands 1 to 2 LU too hot."""
+def level(path, target=-14.0, sfx=None, sfx_peak=None):
+    """Bring the voice to the social delivery level, then lay the sound effects under it.
+
+    The effects are added after the voice is levelled, so `sfx_peak` (dBFS) is exactly how loud the loudest one is in
+    the finished file. Returns the voice loudness before and the gain given to the effects."""
     log = sp.run(["ffmpeg", "-hide_banner", "-i", str(path), "-map", "0:a:0", "-af", "loudnorm=print_format=json", "-f", "null", "-"], capture_output=True, text=True).stderr
-    m = re.search(r'"input_i"\s*:\s*"(-?[\d.]+)"', log)
-    if not m or float(m.group(1)) < -45: return None
-    gain = target - float(m.group(1)); tmp = path.with_name("level.mp4")
-    sp.run(["ffmpeg", "-v", "error", "-y", "-i", str(path), "-c:v", "copy", "-af", f"volume={gain:.2f}dB,alimiter=limit=0.84:level=false", "-c:a", "aac", "-ar", "48000", "-b:a", "192k", "-movflags", "+faststart", str(tmp)], check=True)
+    m = re.search(r'"input_i"\s*:\s*"(-?[\d.]+)"', log); quiet = not m or float(m.group(1)) < -45
+    if quiet and not sfx: return None
+    voice = f"[0:a]aformat=channel_layouts=stereo,volume={0 if quiet else target - float(m.group(1)):.2f}dB,alimiter=limit=0.84:level=false"
+    tmp = path.with_name("level.mp4"); inputs, graph = ["-i", str(path)], voice + "[a]"
+    if sfx:
+        from scipy.io import wavfile
+        loudest = float(np.abs(wavfile.read(sfx)[1].astype(np.float64)).max()) / 32768
+        if loudest > 1e-4:
+            inputs += ["-i", str(sfx)]
+            graph = voice + f"[v];[1:a]volume={sfx_peak - 20 * np.log10(loudest):.2f}dB[s];[v][s]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.89:level=false[a]"
+    sp.run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", graph, "-map", "0:v:0", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-ar", "48000", "-b:a", "192k", "-movflags", "+faststart", str(tmp)], check=True)
     tmp.replace(path)
-    return round(float(m.group(1)), 1)
+    return None if quiet else round(float(m.group(1)), 1)
+
+
+def picture_key(proj, motion, width, base):
+    """Same key, same picture: everything that is drawn, without the sound settings."""
+    def bare(o):
+        if isinstance(o, dict): return {k: bare(v) for k, v in o.items() if k not in ("sfx", "sfxGain", "sfxPeak", "_scenes")}
+        return [bare(v) for v in o] if isinstance(o, list) else o
+    files = [(f.name, f.stat().st_mtime_ns) for f in [base, *([Path(motion["_dir"]) / motion["matte"]] if motion.get("matte") else []), *(Path(motion["_dir"]) / e["src"] for e in motion.get("elements", []) if e.get("src"))] if f.is_file()]
+    return hashlib.sha256(json.dumps([proj, bare({k: v for k, v in motion.items() if k != "_dir"}), width, files, hashlib.sha256((engine_js() + Path(__file__).read_text(encoding="utf-8")).encode()).hexdigest()], sort_keys=True, default=str).encode()).hexdigest()
 
 
 def engine_js():
@@ -96,7 +124,7 @@ class Stage:
     def __exit__(self, *a): self.browser.close(); self.pw.stop()
 
     def _draw(self, t, layer, video=None, person=None):
-        import cv2, numpy as np
+        import cv2
         raw = self.tab.evaluate("([t,l,v,p])=>window.ccFrame(t,l,v,p)", [t, layer, video, person])
         return cv2.imdecode(np.frombuffer(base64.b64decode(raw), np.uint8), cv2.IMREAD_UNCHANGED)
 
@@ -113,7 +141,7 @@ class Stage:
         return base
 
     def compose(self, t, base, matte=None):
-        import cv2, numpy as np
+        import cv2
         need = self.tab.evaluate("t=>window.ccNeeds(t)", t)
         if need["full"]:
             uri = lambda ext, img, *o: f"data:image/{ext};base64," + base64.b64encode(cv2.imencode("." + ext, img, *o)[1].tobytes()).decode()
@@ -135,7 +163,6 @@ def color_matrix(path):
 
 
 def raw_frames(path, gray=False, n=None):
-    import numpy as np
     ch, vf = (1, "scale=1080:1920,format=gray") if gray else (3, f"scale=1080:1920:in_color_matrix={color_matrix(path)},format=bgr24")
     p = sp.Popen(["ffmpeg", "-v", "error", "-i", str(path), "-an", "-vf", vf, *(["-frames:v", str(n)] if n else []), "-f", "rawvideo", "pipe:1"], stdout=sp.PIPE, bufsize=1080 * 1920 * ch)
     size, last = 1080 * 1920 * ch, None
@@ -177,37 +204,36 @@ def render(project_dir, motion_path, width=540, approved=None):
     if not has_layers: motion = {**motion, "_scenes": scs}
     mp = matte_path(motion, motion_path)
     vf = ",".join(x for x in (finish_filter(motion.get("finish", {})), f"scale={width}:-2:flags=lanczos:out_color_matrix=bt709:out_range=tv", "format=yuv420p") if x) + "[v]"
-    sounds = "off"; sfx_in, amap, acodec = [], ["-map", "1:a:0"], ["-c:a", "copy"]
+    sounds, track, peak = "off", None, None
     if motion.get("sfx", True):
         from motion import sfx as S
-        from styles import DEFAULT
-        edit = None
-        ep = project_dir / "recipe.json"
-        if ep.exists():
-            from styles import expand
-            edit = expand(json.loads(ep.read_text(encoding="utf-8")))[0]
-        # the Cut & Code look only ever uses the owner's own sounds, never generated ones
-        sounds = S.render(S.events_from(motion, edit), n / 24, out_dir / "motion-sfx.wav", stand_ins=motion.get("style") != DEFAULT)
+        track = out_dir / "motion-sfx.wav"; peak = float(motion.get("sfxPeak", S.PEAK))
+        sounds = S.track(project_dir, motion, n / 24, track)
         if sounds == "none": print("No sound effects: this copy of the skill has no sound pack in assets/sfx (see references/motion/sounds.md).", file=sys.stderr, flush=True)
-        sfx_in = ["-i", str(out_dir / "motion-sfx.wav")]
-        amap, acodec = ["-map", "[a]"], ["-c:a", "aac", "-b:a", "192k"]
-        vf += f";[1:a][2:a]amix=inputs=2:duration=first:normalize=0:weights='1 {motion.get('sfxGain', 0.8)}',alimiter=limit=0.89:level=false[a]"
-    cmd = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", "1080x1920", "-framerate", "24", "-i", "pipe:0", "-i", str(base)] + sfx_in + [
-           "-filter_complex", "[0:v]" + vf, "-map", "[v]"] + amap + ["-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"] + acodec + [
-           "-t", str(n / 24), "-movflags", "+faststart", str(out_dir / "reel.mp4")]
-    import tempfile
-    p = sp.Popen(cmd, stdin=sp.PIPE); video = raw_frames(base); mattes = raw_frames(mp, gray=True) if mp else None
-    with tempfile.TemporaryDirectory() as td, Stage(motion, td) as stage:
-        for i in range(n):
-            p.stdin.write(stage.compose(i / 24, next(video), next(mattes) if mattes else None).tobytes())
-            if i % 48 == 0: print(f"motion frame {i}/{n}", flush=True)
-    video.close()
-    if mattes: mattes.close()
-    p.stdin.close()
-    if p.wait(): sys.exit("ffmpeg failed")
-    was = level(out_dir / "reel.mp4")
+    key = picture_key(proj, {**motion, "_dir": str(Path(motion_path).parent)}, width, base); out = out_dir / "reel.mp4"
+    # only the sound changed since an earlier render: keep its picture, redo the sound in seconds
+    same = next((k.parent / "reel.mp4" for k in sorted(out_dir.parent.glob("*/picture.key"), reverse=True) if k.read_text() == key and (k.parent / "reel.mp4").is_file()), None)
+    if same:
+        print("Same picture as an earlier render, only redoing the sound", flush=True)
+        sp.run(["ffmpeg", "-v", "error", "-y", "-i", str(same), "-i", str(base), "-map", "0:v:0", "-map", "1:a:0", "-c", "copy", "-t", str(n / 24), str(out)], check=True)
+    else:
+        cmd = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", "1080x1920", "-framerate", "24", "-i", "pipe:0", "-i", str(base),
+               "-filter_complex", "[0:v]" + vf, "-map", "[v]", "-map", "1:a:0", "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+               "-c:a", "copy", "-t", str(n / 24), "-movflags", "+faststart", str(out)]
+        import tempfile
+        p = sp.Popen(cmd, stdin=sp.PIPE); video = raw_frames(base); mattes = raw_frames(mp, gray=True) if mp else None
+        with tempfile.TemporaryDirectory() as td, Stage(motion, td) as stage:
+            for i in range(n):
+                p.stdin.write(stage.compose(i / 24, next(video), next(mattes) if mattes else None).tobytes())
+                if i % 48 == 0: print(f"motion frame {i}/{n}", flush=True)
+        video.close()
+        if mattes: mattes.close()
+        p.stdin.close()
+        if p.wait(): sys.exit("ffmpeg failed")
+    was = level(out, sfx=track, sfx_peak=peak)
+    (out_dir / "picture.key").write_text(key)
     (out_dir / "motion.json").write_text(json.dumps({k: v for k, v in motion.items() if not k.startswith("_")}, indent=1, ensure_ascii=False), encoding="utf-8")
-    print(json.dumps({"revision": rev, "file": str(out_dir / "reel.mp4"), "frames": n, "sounds": sounds, "loudness_before": was, "loudness_target": -14, "final": bool(approved)}))
+    print(json.dumps({"revision": rev, "file": str(out_dir / "reel.mp4"), "frames": n, "sounds": sounds, "sfx_peak_db": peak, "loudness_before": was, "loudness_target": -14, "final": bool(approved)}))
     return out_dir / "reel.mp4"
 
 

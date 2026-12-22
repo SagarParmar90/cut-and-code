@@ -5,6 +5,8 @@ as the word arrives and a riser peaks as the burst opens. Derived from motion.js
 The sounds come from the pack in assets/sfx (see sfxpack.py). Copies of the skill without a pack stay silent in the
 Cut & Code look; other styles fall back to plain generated stand-ins.
 """
+import json
+from pathlib import Path
 import numpy as np
 from motion import sfxpack
 from motion.textutil import norm
@@ -12,6 +14,7 @@ from scipy import signal as sg
 from scipy.io import wavfile
 
 FS = 48000
+PEAK = -22.0  # THE sound-effect level: how loud the loudest effect is in the finished reel, in dBFS. `sfxPeak` in motion.json overrides it per reel
 
 def _env(n, a=0.004, d=0.2):
     t = np.arange(n) / FS
@@ -118,10 +121,23 @@ def render(events, seconds, path, seed=11, stand_ins=True):
         else:
             m = synth(e["kind"], rng); pan = rng.uniform(-.25, .25); peak = min(land, len(m) / FS / 2)
             x = m[:, None] * e.get("gain", 1.0) * .55 * np.array([1 - max(0, pan), 1 + min(0, pan)])
+        x = x / max(1e-3, np.abs(x).max()) ** .5 * (.4 if e["kind"] == "tick" else 1)  # halve the spread between big and small sounds, so a low ceiling keeps the clicks
         i = int((e["t"] + land - peak) * FS)
         if i < 0: x, i = x[-i:], 0
         if i >= n or not len(x): continue
         x = x[: n - i]; mix[i:i + len(x)] += x
-    mix = np.tanh(mix * 1.1)
+    mix = np.tanh(mix * .6)  # the finished level is set in render.level
     wavfile.write(path, FS, (mix[: int(seconds * FS)] * 32767).astype(np.int16))
     return "pack" if pack else "generated" if stand_ins and events else "none"
+
+
+def track(project_dir, motion, seconds, path, full_scale=False):
+    """The effects track of a project. `full_scale` writes it with its loudest moment at 0 dBFS, for the Studio."""
+    from styles import DEFAULT, expand
+    ep = Path(project_dir) / "recipe.json"; edit = expand(json.loads(ep.read_text(encoding="utf-8")))[0] if ep.is_file() else None
+    # the Cut & Code look only ever uses the owner's own sounds, never generated ones
+    used = render(events_from(motion, edit), seconds, path, stand_ins=motion.get("style") != DEFAULT)
+    if full_scale:
+        x = wavfile.read(path)[1].astype(np.float64); top = np.abs(x).max()
+        if top: wavfile.write(path, FS, (x / top * 32767).astype(np.int16))
+    return used
