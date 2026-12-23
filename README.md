@@ -1,17 +1,22 @@
 # Cut & Code
 
-An AI skill that turns raw talking-head footage into an **editable vertical reel** that looks like an experienced editor and motion designer made it. It follows measured "Editing DNA" from 8 reference videos: SFX, text timing and placement, highlights, B-roll, motion graphics.
+An AI skill that turns raw talking-head footage into an **editable vertical reel** that looks like an experienced editor and motion designer made it. It edits in the **Cut & Code house look** by default, and in 8 other measured styles on request.
 
 Works as a Claude skill (`skill/cut-and-code-styles/SKILL.md`) and as a plain CLI (`scripts/cc.py`).
 
 ## What you get
-- **8 use-case styles** with tags, so you pick by video type.
+- **The house look by default**: words behind the head, two-tier captions, cuts hidden inside zooms, flashes, a poster moment, an end card. [How it works](skill/cut-and-code-styles/references/dna/cut-and-code.md).
+- **8 more styles** with tags, picked by video type.
 - **Speech-timed everything**: captions and cards hit the spoken word (needs word timings).
-- **Motion pass**: eased camera moves, word-by-word animated captions, mograph elements, generated SFX.
-- **Local Figma-style editor** for caption, colour, font, timing and logo tweaks.
-- **Lint gates** so flat or broken edits don't ship.
+- **Motion pass**: eased camera moves, word-by-word animated captions, mograph elements, sounds that peak on the movement.
+- **Your own sounds**: point it at your library once and it builds a pack. The public repo carries no sounds, see [sounds](skill/cut-and-code-styles/references/motion/sounds.md).
+- **Clips from motion libraries** go on the video as transparent overlays, see [libraries](skill/cut-and-code-styles/references/motion/libraries.md).
+- **Depth and layout**: type behind the speaker, and a speaker card that makes room for graphics.
+- **Cut & Code Studio**: a local timeline app that shows your coding agent at work: its cursor adds layers one by one while the preview plays them.
+- **A craft gate** that refuses a reel made of only a title and captions.
+- **Hindi, Gujarati and Hinglish captions.**
 
-## The 8 styles
+## The 8 other styles
 | Style (id) | Use it for | Tags |
 |---|---|---|
 | Creator Vlog Kinetic (`creator-vlog-kinetic`) | selfie, travel, day-in-the-life | vlog, travel, b-roll-heavy |
@@ -25,15 +30,42 @@ Works as a Claude skill (`skill/cut-and-code-styles/SKILL.md`) and as a plain CL
 
 Style boards: [`docs/boards/`](docs/boards/). Full DNA specs: `skill/cut-and-code-styles/references/dna/`.
 
-## Quick start
-```sh
-git clone <this repo> && cd cut-and-code
-pip install -r skill/cut-and-code-styles/scripts/requirements.txt
-python -m playwright install chromium   # or use system Chrome
-SK=skill/cut-and-code-styles
-python $SK/scripts/cc.py doctor
+## Start here (complete beginner)
+
+You need a coding agent (Claude Code, Antigravity, Codex, Cursor or Gemini CLI), Python 3.10 or newer, and internet for the first run. Open your agent, then **paste this prompt**:
+
+```text
+Install the Cut & Code video editing skill for me.
+1. Clone https://github.com/SagarParmar90/cut-and-code into a new folder.
+2. Run `python3 install.py` inside it (on Windows: `py -3 install.py`). If Python is missing, tell me how to install it first.
+3. When it finishes, run `python3 skill/cut-and-code-styles/scripts/run.py doctor` and show me the result in plain words.
+4. Tell me to restart you, then tell me the exact sentence to say to edit my first video.
+Explain each step in one short line, and fix errors yourself before asking me.
 ```
-Requirements: Python 3.10+, ffmpeg, Chrome/Chromium.
+
+Restart the agent, open it in the folder that holds your video, and say:
+
+> Edit raw.mp4 with Cut & Code. Open the Studio first so I can watch.
+
+### How to use it, in short
+1. **Put your raw talking-head video in a folder** and open your agent in that folder.
+2. **Ask for the edit** with the sentence above. No subtitle file is needed: the skill listens to the voice (English, Hindi, Hinglish), cuts pauses, writes a storyboard and builds the reel in the Cut & Code look.
+3. **Watch it in the Studio** (a local timeline in your browser). Ask for changes in plain words: "make the hook bigger", "less zoom", "new caption colour".
+4. **Approve, then export.** Nothing is exported until you say so.
+
+Options: pick another style by name ("use Podcast Quote Cards"), or say "in Hinglish" if the voice is mixed. More detail and per-agent steps: [INSTALL.md](skill/cut-and-code-styles/INSTALL.md) and [START-HERE.md](skill/cut-and-code-styles/START-HERE.md).
+
+### Manual install
+```sh
+git clone https://github.com/SagarParmar90/cut-and-code.git && cd cut-and-code
+python3 install.py            # copies the skill into every coding agent on this computer
+python3 install.py --agent claude   # or one agent: claude, codex, cursor, gemini, antigravity
+```
+Prefer Node? `npx skills add SagarParmar90/cut-and-code` does the same.
+
+> **Not in this repo:** the author's sound-effect pack and the picture sheets of the house look are private, so the public copy has no `assets/sfx` sounds and no `assets/dna-evidence/cut-and-code` sheets. Edits still work; add your own copyright-free sounds to `assets/sfx` ([how](skill/cut-and-code-styles/references/motion/sounds.md)).
+>
+> **Tested so far:** Claude Code on Mac and Linux. Not yet run inside Antigravity, ChatGPT or Codex, or on Windows.
 
 ## Demo reels
 540p previews made with the skill (each test used a different style):
@@ -44,28 +76,11 @@ Requirements: Python 3.10+, ffmpeg, Chrome/Chromium.
 | Case Study Explainer | [demos/case-study-explainer-delusional.mp4](demos/case-study-explainer-delusional.mp4) |
 | AI Tool Demo | [demos/ai-tool-demo-cut-and-code.mp4](demos/ai-tool-demo-cut-and-code.mp4) |
 
-## Install as a Claude skill
-The skill is the folder `skill/cut-and-code-styles/` (it contains `SKILL.md`).
-
-- **Claude.ai / Claude desktop:** zip that folder (`cd skill && zip -r cut-and-code-styles.zip cut-and-code-styles`), then Settings > Capabilities > Skills > Upload skill.
-- **Claude Code:** copy it into your skills folder:
-  ```sh
-  git clone https://github.com/SagarParmar90/cut-and-code.git
-  mkdir -p ~/.claude/skills && cp -r cut-and-code/skill/cut-and-code-styles ~/.claude/skills/
-  ```
-  Per project: copy it to `<project>/.claude/skills/` instead.
-- **Then use it:** say "edit this raw into a reel, style: podcast" and attach the video plus word timings or an SRT.
-
-## Share with others
-- Make the repo public (Settings > General > Danger Zone > Change visibility) or add collaborators (Settings > Collaborators).
-- Anyone can then clone it and follow the install steps above.
-- Before going public, check you are happy with the MIT licence and that no client footage sits in the repo (the reference videos are already excluded).
-
 ## The workflow (7 steps)
 Full guide: [docs/GUIDE.md](docs/GUIDE.md).
 1. **Reframe + rough cut** the raw (`motion reframe`, `motion roughcut`).
 2. **Transcribe** to word timings (`words.json` or `.srt`). No timings, no text.
-3. **Scaffold** with `dna plan --style <id>`.
+3. **Scaffold** with `studio --video --words` (house look) or `dna plan --style <id>`.
 4. **Art-direct** `edit.json` against the style DNA.
 5. **Motion pass** with `motion plan`, then tweak `motion.json`.
 6. **Lint**: `dna lint` and `motion lint` must pass.
@@ -74,6 +89,8 @@ Full guide: [docs/GUIDE.md](docs/GUIDE.md).
 ## Repo layout
 ```
 skill/cut-and-code-styles/   the skill (SKILL.md, scripts, DNA references, motion engine, editor)
+install.py                   installer for coding agents
+tests/                       regression tests (python3 -m unittest discover tests)
 docs/GUIDE.md                step-by-step user guide
 docs/STYLES.md               how to choose a style
 docs/boards/                 style board images
@@ -83,7 +100,7 @@ demos/                       demo reel previews
 ## Not included
 - The 8 reference videos (`assets/originals/`) are private and not redistributed. Style DNA, boards and evidence stills are included.
 - Third-party code is not vendored. Optional tools (Manim, Real-ESRGAN, RVM, etc.) and their licences are listed in `skill/cut-and-code-styles/references/motion/repos.md`. RVM weights are GPL-3.0 and MMAudio weights are non-commercial; both are used only as optional external downloads.
-- Fonts (Anton, Inter Tight) ship with their OFL licences.
+- Fonts ship with their OFL licences. The bundled face detector (YuNet, MIT) and person cut-out model (MediaPipe Selfie Segmenter, Apache-2.0) are credited in `skill/cut-and-code-styles/assets/models/NOTICE.md`.
 
 ## Rules the skill enforces
 No invented captions, no copying reference footage or music, no YouTube downloading for B-roll (ToS/copyright), output ≤ 180 s, no final export without the user's approval.

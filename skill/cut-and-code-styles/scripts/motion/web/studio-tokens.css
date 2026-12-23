@@ -1,0 +1,9 @@
+/* Cut & Code Studio: design tokens from the brand board. Swap this one file to re-skin the whole app. */
+:root{
+  --bg:#0d0d0d; --panel:#121212; --raise:#1a1a1a; --field:#202020; --line:#2a2a29; --line-2:#454440;
+  --ink:#f0ede6; --mute:#a5a299; --acc:#d4f542; --on-acc:#0d0d0d; --acc-soft:#d4f54222; --bad:#ff6b57;
+  --grad:linear-gradient(135deg,#8aad1a,#d4f542 55%,#bfe030); --grad-dark:linear-gradient(135deg,#1e2800,#0f1a00);
+  /* one colour per track, used in the library, layers and timeline */
+  --t-shot:#4d4b46; --t-cap:#f0ede6; --t-type:#d4f542; --t-show:#4fd1c5; --t-look:#b78cff; --t-mark:#ffb347; --t-brand:#8aad1a; --t-media:#ff8fb1; --t-sound:#8a8880;
+  --r:10px; --ui:Grotesk,system-ui,sans-serif; --brand:Syne,Grotesk,sans-serif; --code:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}

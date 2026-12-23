@@ -1,0 +1,213 @@
+{
+  "number": 0,
+  "id": "cut-and-code",
+  "name": "Cut & Code",
+  "summary": "House look and default: giant type behind the head, two-tier glow captions, Spark poster frames, light streaks and brand end card",
+  "source": {
+    "brand": "Cut & Code brand board",
+    "motion": "4 reference videos supplied by the brand owner (private, not included)"
+  },
+  "adaptation": {
+    "story": "Hook in the first second, one idea per shot, brand close after the last word.",
+    "composition_light": "The speaker stays full frame and centred. Type sits behind the head, captions on the chest. Every third shot or so the room disappears: poster field, blur and ring, or a speaker card.",
+    "typography": "Syne 800 for hero words, Space Grotesk 700 for the small line, 600 caps at 0.12em for tags, Syne 400 for quiet numbers.",
+    "motion": "Letters arrive soft to sharp, 2 to 3 frames apart. Caption words rise 78 px with a small overshoot in 9 frames. Cuts are hidden inside a zoom or whip of 4 frames in and 7 out.",
+    "audio": "Whoosh on cut moves, pop on hero words, thump on punches. No music bed by default.",
+    "fallback_and_close": "Without a matte, type sits in front above the head. Close on the ring, mark and handle."
+  },
+  "palette_approx": [
+    "#D4F542",
+    "#BFE030",
+    "#8AAD1A",
+    "#0D0D0D",
+    "#1A1A1A",
+    "#F0EDE6",
+    "#C8C4BB",
+    "#8A8880"
+  ],
+  "sound_defaults": {
+    "music": false,
+    "effects": false
+  },
+  "layouts": {
+    "hook": {
+      "layers": [
+        {
+          "kind": "box",
+          "color": "#0D0D0D",
+          "x": 81,
+          "y": 1164,
+          "w": 918,
+          "h": 334,
+          "motion": "Wipe",
+          "speed": 0.18,
+          "radius": 35,
+          "opacity": 0.94
+        },
+        {
+          "kind": "box",
+          "color": "#D4F542",
+          "x": 122,
+          "y": 1205,
+          "w": 165,
+          "h": 11,
+          "motion": "Wipe",
+          "speed": 0.18,
+          "radius": 4
+        },
+        {
+          "slot": "headline",
+          "font": "Strong",
+          "size": 85,
+          "color": "#F0EDE6",
+          "x": 118,
+          "y": 1250,
+          "w": 844,
+          "h": 103,
+          "motion": "Wipe",
+          "speed": 0.23,
+          "flat": true
+        },
+        {
+          "slot": "support",
+          "font": "Book",
+          "size": 53,
+          "color": "#BFE030",
+          "x": 118,
+          "y": 1372,
+          "w": 844,
+          "h": 72,
+          "motion": "Fade",
+          "speed": 0.23,
+          "flat": true
+        }
+      ],
+      "shade": 0,
+      "bg": "#0D0D0D",
+      "zoom": [
+        1,
+        1
+      ]
+    },
+    "beat": {
+      "layers": [
+        {
+          "kind": "box",
+          "color": "#F0EDE6",
+          "x": 107,
+          "y": 1221,
+          "w": 866,
+          "h": 254,
+          "motion": "Wipe",
+          "speed": 0.18,
+          "radius": 32,
+          "paper": true
+        },
+        {
+          "slot": "headline",
+          "font": "Strong",
+          "size": 68,
+          "color": "#0D0D0D",
+          "x": 142,
+          "y": 1250,
+          "w": 796,
+          "h": 89,
+          "motion": "Slide",
+          "speed": 0.23,
+          "flat": true
+        },
+        {
+          "slot": "support",
+          "font": "Book",
+          "size": 48,
+          "color": "#D4F542",
+          "x": 150,
+          "y": 1360,
+          "w": 780,
+          "h": 72,
+          "motion": "Fade",
+          "speed": 0.23,
+          "flat": true
+        }
+      ],
+      "shade": 0,
+      "bg": "#0D0D0D",
+      "zoom": [
+        1,
+        1
+      ]
+    },
+    "card": {
+      "layers": [
+        {
+          "slot": "headline",
+          "font": "Strong",
+          "size": 128,
+          "color": "#F0EDE6",
+          "x": 94,
+          "y": 759,
+          "w": 892,
+          "h": 224,
+          "motion": "Rise",
+          "speed": 0.23,
+          "flat": true,
+          "align": "center"
+        },
+        {
+          "kind": "box",
+          "color": "#BFE030",
+          "x": 430,
+          "y": 1030,
+          "w": 220,
+          "h": 10,
+          "motion": "Wipe",
+          "speed": 0.18,
+          "radius": 4
+        },
+        {
+          "slot": "support",
+          "font": "Book",
+          "size": 60,
+          "color": "#F0EDE6",
+          "x": 98,
+          "y": 1090,
+          "w": 884,
+          "h": 100,
+          "motion": "Fade",
+          "speed": 0.23,
+          "flat": true,
+          "align": "center"
+        }
+      ],
+      "shade": 1,
+      "bg": "#0D0D0D",
+      "zoom": [
+        1,
+        1
+      ]
+    },
+    "clean": {}
+  },
+  "tags": [
+    "cut-and-code",
+    "house",
+    "default",
+    "talking-head-brand"
+  ],
+  "best_for": [
+    "Cut & Code talking heads",
+    "AI and automation tips",
+    "editing tutorials",
+    "personal-brand reels"
+  ],
+  "avoid_for": [
+    "other brands without a brand kit",
+    "calm documentary"
+  ],
+  "legacy_ids": [],
+  "dna": "references/dna/cut-and-code.md",
+  "dna_rules": "references/dna/cut-and-code.json",
+  "measurements": {
+    "note": "Timings read frame by frame from the 4 motion references. See references/dna/cut-and-code.md."
+  }
+}

@@ -85,16 +85,24 @@ def decoder(file, limit, mask=False):
         stdout=sp.PIPE,
     )
     pos = -1
+    last = None
 
     def read(k):
-        nonlocal pos
+        nonlocal pos, last
         while pos < k:
             raw = f.stdout.read(W * H * (1 if mask else 3))
             if len(raw) != W * H * (1 if mask else 3):
+                # Word padding can ask for a few frames past the end of the file: hold the last one.
+                if last is not None and limit - pos <= 14:
+                    raw = last
+                    pos = k
+                    break
                 raise ValueError(
                     f"{file} ended before frame {k}. Shorten the last shot."
                 )
             pos += 1
+            last = raw
+        raw = last
         return np.frombuffer(raw, np.uint8).reshape((H, W) if mask else (H, W, 3))
 
     try:
@@ -126,6 +134,51 @@ def background(value, root):
         (0, 0),
         4,
     )
+
+
+def speaker_card(shot, lay, t, dur, canvas):
+    """Shrink the whole take into a rounded card on a canvas, so graphics get their own space beside the speaker."""
+    x, y, w, h, rad, u = camera.layout_rect(lay, t, dur, W, H)
+    if u < 0.002:
+        return shot
+    fx, fy = lay.get("focus", [540, 760])
+    # Crop the footage to the card's shape around the face. `tight` below 1 crops closer.
+    scale = min(W / w, H / h)
+    tight = 1 + (lay.get("tight", 1) - 1) * u
+    cw, ch = w * scale * tight, h * scale * tight
+    cx = float(np.clip(fx * u + W / 2 * (1 - u), cw / 2, W - cw / 2))
+    cy = float(np.clip(fy * u + H / 2 * (1 - u), ch / 2, H - ch / 2))
+    z = w / cw
+    M = np.float32([[z, 0, x - (cx - cw / 2) * z], [0, z, y - (cy - ch / 2) * z]])
+    card = cv2.warpAffine(shot, M, (W, H), flags=cv2.INTER_AREA if z < 1 else cv2.INTER_CUBIC)
+
+    def shape(grow):
+        m = np.zeros((H, W), np.uint8)
+        x0, y0, x1, y1 = [int(round(v)) for v in (x - grow, y - grow, x + w + grow, y + h + grow)]
+        r = int(max(1, min(rad + grow, (x1 - x0) / 2, (y1 - y0) / 2)))
+        cv2.rectangle(m, (x0 + r, y0), (x1 - r - 1, y1 - 1), 255, -1)
+        cv2.rectangle(m, (x0, y0 + r), (x1 - 1, y1 - r - 1), 255, -1)
+        for c in ((x0 + r, y0 + r), (x1 - r - 1, y0 + r), (x0 + r, y1 - r - 1), (x1 - r - 1, y1 - r - 1)):
+            cv2.circle(m, c, r, 255, -1, cv2.LINE_AA)
+        return m
+
+    out = canvas.copy()
+    if lay.get("border"):
+        b, g, r = bytes.fromhex(lay["border"][1:])[::-1]
+        out[shape(5) > 127] = (b, g, r)
+    mask = cv2.merge([shape(0)] * 3)
+    return cv2.add(cv2.multiply(card, mask, scale=1 / 255), cv2.multiply(out, cv2.bitwise_not(mask), scale=1 / 255))
+
+
+def card_canvas(lay):
+    img = background(lay.get("canvas", "#0E0E10"), Path("."))
+    if lay.get("dots", True):  # faint dot grid, so an empty area reads as a designed surface
+        light = img[0, 0].mean() > 127
+        tone = tuple(int(np.clip(v + (-26 if light else 24), 0, 255)) for v in img[0, 0])
+        for y in range(30, H, 60):
+            for x in range(30, W, 60):
+                cv2.circle(img, (x, y), 2, tone, -1, cv2.LINE_AA)
+    return img
 
 
 def composite(src, recipe, root, folder, depth):
@@ -189,6 +242,7 @@ def composite(src, recipe, root, folder, depth):
                     "Compositing shot", si + 1, "of", len(recipe["shots"]), flush=True
                 )
                 keys = camera.keys_for_shot(s, n / 24) if "cam" in s or "move" in s else None
+                canvas = card_canvas(s["layout"]) if s.get("layout") else None
                 for k in range(a, b):
                     img = read(k)
                     u = (k - a) / max(1, n - 1)
@@ -249,6 +303,8 @@ def composite(src, recipe, root, folder, depth):
                             [cv2.IMWRITE_PNG_COMPRESSION, 3],
                         ):
                             raise IOError("Mask write failed")
+                    if canvas is not None:
+                        shot = speaker_card(shot, s["layout"], (k - a) / 24, n / 24, canvas)
                     if s.get("flash") and k - a < 2:
                         shot = cv2.addWeighted(
                             shot,

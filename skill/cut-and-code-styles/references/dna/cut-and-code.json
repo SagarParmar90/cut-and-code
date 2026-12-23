@@ -1,0 +1,95 @@
+{
+ "id": "cut-and-code",
+ "legacy": [],
+ "best_for": [
+  "Cut & Code talking heads",
+  "AI and automation tips",
+  "editing tutorials",
+  "personal-brand reels"
+ ],
+ "avoid_for": [
+  "other brands without a brand kit",
+  "calm documentary"
+ ],
+ "pace": {
+  "visual_shot_s": [
+   1.8,
+   3.6
+  ],
+  "zoom_cycle": [
+   [
+    1,
+    1.06
+   ],
+   [
+    1.14,
+    1.2
+   ],
+   [
+    1.0,
+    1.05
+   ]
+  ]
+ },
+ "hook": {
+  "title": true,
+  "font": "Strong",
+  "size": 120,
+  "color": "#F0EDE6",
+  "y": 880,
+  "h": 140,
+  "case": "sentence",
+  "dur_s": 2.0,
+  "words": 3,
+  "bg": "#0D0D0D"
+ },
+ "captions": {
+  "mode": "replace",
+  "chunk_words": [
+   2,
+   5
+  ],
+  "case": "sentence",
+  "font": "Sans",
+  "size": 58,
+  "color": "#F0EDE6",
+  "x": 90,
+  "w": 900,
+  "y": 1240,
+  "h": 90,
+  "align": "center",
+  "motion": "Fade",
+  "speed": 0.1,
+  "emphasis": {
+   "case": "sentence",
+   "font": "Strong",
+   "size": 110,
+   "color": "#D4F542",
+   "max_per_group": 1,
+   "ratio": 0.1
+  }
+ },
+ "cards": {
+  "every_groups": 0
+ },
+ "broll": {
+  "every_groups": 3,
+  "layout": "wave_split",
+  "note": "Own footage only. Top 40% clip with edge wave, or a bordered card behind the head."
+ },
+ "sfx": {
+  "cut": "whoosh",
+  "keyword": "pop",
+  "number": "pop"
+ },
+ "music": false,
+ "effects": false,
+ "name": "Cut & Code",
+ "number": 0,
+ "tags": [
+  "cut-and-code",
+  "house",
+  "default",
+  "talking-head-brand"
+ ]
+}

@@ -15,8 +15,17 @@ def chrome():
         "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
         shutil.which("chromium"),
         shutil.which("chromium-browser"),
+        "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+        *[
+            os.path.join(root, tail)
+            for root in map(os.environ.get, ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"))
+            if root
+            for tail in (r"Google\Chrome\Application\chrome.exe", r"Microsoft\Edge\Application\msedge.exe")
+        ],
     ]:
         if path and Path(path).is_file():
+            if os.name == "nt":  # chrome.exe --version opens a window on Windows
+                return path
             try:
                 if (
                     sp.run(

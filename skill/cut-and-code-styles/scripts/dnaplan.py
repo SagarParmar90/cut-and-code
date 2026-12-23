@@ -10,7 +10,7 @@ SFX cues). It is a first pass: the agent still chooses B-roll, rewrites the
 hook title and adds the motion graphics described in references/dna/<style>.md.
 Standard library only.
 """
-import argparse, json, re, statistics, sys
+import argparse, json, re, statistics, sys, unicodedata
 from pathlib import Path
 
 FPS = 24
@@ -20,7 +20,7 @@ STOP = set("""a an the and or but so if then than that this these those of to in
 were be been being am it its it's i i'm i've i'd you your you're we they he she them his her our their my me not no
 do does did done have has had will would can could should just very really like about into over up out what when
 where who how why which there here also too more most some any all""".split())
-TERMINAL = (".", "?", "!", "…")
+TERMINAL = (".", "?", "!", "…", "।", "॥")
 
 
 def die(msg):
@@ -34,6 +34,11 @@ def load_dna(style):
         names = [d["id"], *d.get("legacy", [])]
         if key in names or key == d["id"].replace("-", " "):
             return d
+    try:  # numbers, display names and tags (for example "podcast") resolve through the style catalogue
+        import styles
+        return json.loads((DNA / (styles.resolve(style)["id"] + ".json")).read_text(encoding="utf-8"))
+    except ValueError:
+        pass
     die("unknown style %r. Known: %s" % (style, ", ".join(sorted(p.stem for p in DNA.glob("*.json")))))
 
 
@@ -80,7 +85,13 @@ def read_words(path):
 
 
 def clean(w):
-    return re.sub(r"^[^\w$€£₹%]+|[^\w$€£₹%]+$", "", w).lower()
+    ok = lambda ch: ch in "$€£₹%_" or unicodedata.category(ch)[0] in "LNM"
+    a, b = 0, len(w)
+    while a < b and not ok(w[a]):
+        a += 1
+    while b > a and not ok(w[b - 1]):
+        b -= 1
+    return w[a:b].lower()
 
 
 def is_num(w):
@@ -317,6 +328,55 @@ def plan(style, words, tighten, title):
     return D, edit, summary, cues
 
 
+def remap_words(words, edit):
+    """Word times on the edit's OUTPUT timeline. Shots drop silences, so raw times drift after the first cut."""
+    out, t, i = [], 0.0, 0
+    for sh in edit["shots"]:
+        a, b = (x / FPS for x in sh["frames"])
+        while i < len(words) and words[i]["s"] < b:
+            w = words[i]
+            i += 1
+            if w["e"] <= a:
+                continue
+            s = max(w["s"], a)
+            out.append(dict(w=w["w"], s=round(t + s - a, 3), e=round(t + min(max(w["e"], s + 0.04), b) - a, 3)))
+        t += b - a
+    return out
+
+
+def through_cut(edit, cut):
+    """Shots planned on a rough cut's timeline, expressed in SOURCE frames so `build` reads the raw video correctly."""
+    segs, t = [], 0
+    for s in cut["shots"]:
+        a, b = s["frames"]
+        segs.append((t, t + b - a, a))
+        t += b - a
+    shots = []
+    for sh in edit["shots"]:
+        a, b = sh["frames"]
+        for t0, t1, src in segs:
+            x, y = max(a, t0), min(b, t1)
+            if y <= x:
+                continue
+            piece = json.loads(json.dumps(sh))
+            piece["frames"] = [src + x - t0, src + y - t0]
+            gone = (x - a) / FPS
+            keep = []
+            for l in piece.get("layers", []):
+                if l.get("delay", 0) >= (y - a) / FPS:
+                    continue
+                if gone:
+                    if l.get("delay", 0) < gone:
+                        l["motion"] = "Still"
+                    l["delay"] = round(max(0, l.get("delay", 0) - gone), 3)
+                keep.append(l)
+            piece["layers"] = keep
+            shots.append(piece)
+    if not shots:
+        die("the rough cut and the word timings do not overlap")
+    return dict(edit, shots=shots)
+
+
 def write_cues(path, D, edit, summary, cues):
     cues = sorted(cues, key=lambda c: c["t"])
     n, tot = len(edit["shots"]), edit["shots"][-1]["frames"][1] / FPS
@@ -380,13 +440,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("plan")
-    p.add_argument("--style", required=True)
+    p.add_argument("--style", default="cut-and-code")
     p.add_argument("--words", required=True, help="words.json (w,s,e seconds) or .srt")
     p.add_argument("--out", type=Path, required=True, help="folder for edit.json and cuesheet.*")
     p.add_argument("--title", default="Cut and Code edit")
     p.add_argument("--tighten", type=float, default=0.6, help="remove silences longer than this many seconds (0 keeps all)")
+    p.add_argument("--cut", type=Path, help="cut/edit.json from `motion roughcut` when --words is cut/words.json")
     l = sub.add_parser("lint")
-    l.add_argument("--style", required=True)
+    l.add_argument("--style", default="cut-and-code")
     l.add_argument("--edit", type=Path, required=True)
     a = ap.parse_args()
     if a.cmd == "plan":
@@ -394,6 +455,10 @@ def main():
         tighten = a.tighten if a.tighten > 0 else 1e9
         D, edit, summary, cues = plan(a.style, words, tighten, a.title)
         a.out.mkdir(parents=True, exist_ok=True)
+        timed = remap_words(words, edit)
+        if a.cut:
+            edit = through_cut(edit, json.loads(a.cut.read_text(encoding="utf-8")))
+        (a.out / "words.json").write_text(json.dumps(timed, indent=1, ensure_ascii=False), encoding="utf-8")
         (a.out / "edit.json").write_text(json.dumps(edit, indent=1, ensure_ascii=False), encoding="utf-8")
         write_cues(a.out / "cuesheet.md", D, edit, summary, cues)
         (a.out / "cuesheet.json").write_text(json.dumps(dict(groups=summary, sfx=sorted(cues, key=lambda c: c["t"])), indent=1), encoding="utf-8")

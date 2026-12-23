@@ -10,13 +10,21 @@ import argparse, subprocess as sp, numpy as np, cv2
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("src"); ap.add_argument("out")
-    ap.add_argument("--headroom", type=int, default=200); ap.add_argument("--hold", type=float, default=2.0)
+    ap.add_argument("--headroom", default="auto", help="black pixels added on top. auto adds them only when the top of the picture is already black"); ap.add_argument("--hold", type=float, default=2.0)
     ap.add_argument("--bias", type=float, default=0.5, help="where the face sits horizontally in the crop, 0..1")
     ap.add_argument("--prefer", default="speaker", choices=["speaker", "largest", "left", "right"], help="which face to follow when several are visible")
     a = ap.parse_args()
     global args_prefer; args_prefer = a.prefer
     info = sp.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", a.src]).decode().strip().split(",")
-    W0, H0 = int(info[0]), int(info[1]); HH = H0 + a.headroom; cw = int(round(HH * 9 / 16 / 2) * 2)
+    W0, H0 = int(info[0]), int(info[1])
+    if W0 / H0 <= 9 / 16 + .02:  # already vertical: normalise size and frame rate, never squeeze it
+        sp.check_call(["ffmpeg", "-v", "error", "-y", "-i", a.src, "-vf", "fps=24,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1",
+                       "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264", "-crf", "14", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ar", "48000", "-b:a", "192k", a.out])
+        print({"already_vertical": True}); return
+    if a.headroom == "auto":
+        top = sp.check_output(["ffmpeg", "-v", "error", "-i", a.src, "-vf", "fps=1,crop=iw:ih/12:0:0,scale=64:4", "-frames:v", "20", "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"])
+        a.headroom = 200 if top and np.frombuffer(top, np.uint8).mean() < 14 else 0
+    a.headroom = int(a.headroom); HH = H0 + a.headroom; cw = int(round(HH * 9 / 16 / 2) * 2)
     dec = sp.Popen(["ffmpeg", "-v", "error", "-i", a.src, "-vf", "fps=24", "-f", "rawvideo", "-pix_fmt", "bgr24", "pipe:1"], stdout=sp.PIPE)
     casc = [cv2.CascadeClassifier(cv2.data.haarcascades + n) for n in ("haarcascade_frontalface_default.xml", "haarcascade_profileface.xml")]
     n = 0; dets = []; grays = []; seams = []
@@ -97,7 +105,7 @@ def main():
             crop = fr[:, left[i]:left[i] + cw]
             enc.stdin.write(cv2.resize(crop, (1080, 1920), interpolation=cv2.INTER_LANCZOS4).tobytes())
     enc.stdin.close(); enc.wait(); os.unlink(store.name)
-    print({"frames": n, "crop_w": cw, "recentres": int((np.diff(target) != 0).sum()), "split_screen_seam": seam})
+    print({"frames": n, "crop_w": cw, "headroom": a.headroom, "recentres": int((np.diff(target) != 0).sum()), "split_screen_seam": seam})
 
 if __name__ == "__main__":
     main()

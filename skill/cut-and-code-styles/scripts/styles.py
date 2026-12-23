@@ -8,6 +8,7 @@ import studio as st
 
 ROOT = st.HOME.parent
 LIB = ROOT / "references" / "styles"
+DEFAULT = "cut-and-code"  # the house look. The other styles stay one flag away
 
 
 def catalog():

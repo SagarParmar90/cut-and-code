@@ -1,5 +1,8 @@
 import numpy as np, scipy.signal as sig, scipy.io.wavfile as wav
 
+from motion import sfxpack
+from motion.sfx import PEAK as SFX_PEAK
+
 
 def compose(x, shots, N, folder, music_on, effects, bpm=120):
     fs = 48000
@@ -121,7 +124,23 @@ def compose(x, shots, N, folder, music_on, effects, bpm=120):
             for pos, ix in [(2.75, 0), (3, 2), (3.5, 1)]:
                 keys(base + pos * beat, [chord[ix] + 12], 0.17, 0.5, 7)
 
+    pack, turn = sfxpack.load(), {}
+
+    def sample(kind, at, gain):
+        """Place a sound from the pack with its peak on `at`. False when this copy has no pack."""
+        got = sfxpack.pick(pack, kind, turn)
+        if not got:
+            return False
+        x, peak = got
+        n = round(fs * (at - peak))
+        k, end = max(0, -n), min(n + len(x), l)
+        if end > max(0, n):
+            hits[max(0, n) : end] += x[k : end - n] * gain
+        return True
+
     def whoosh(st, amp, d=0.32):
+        if sample("whoosh-big", st, 0.7):
+            return
         t = track(d)
         a = (noise(t, 250, 2700) * 0.4 + noise(t, 80, 480)) * (
             np.sin(np.pi * t / d) ** 2
@@ -129,6 +148,8 @@ def compose(x, shots, N, folder, music_on, effects, bpm=120):
         add(st - d * 0.68, a, amp, 0.23, True)
 
     def tick(st, amp, mt):
+        if sample("click", st, 0.7):
+            return
         t = track(0.125)
         add(
             st,
@@ -140,6 +161,8 @@ def compose(x, shots, N, folder, music_on, effects, bpm=120):
         )
 
     def pop(st, f, amp):
+        if sample("pop", st, 1):
+            return
         t = track(0.29)
         add(
             st,
@@ -169,7 +192,7 @@ def compose(x, shots, N, folder, music_on, effects, bpm=120):
             if layer["font"] == "Poster" and not layer["hidden"]:
                 pop(cursor + layer["delay"], 105 + 40 * (i % 2), 0.28)
         cursor += (b - a) / 24
-    for i, nn in enumerate([74, 81]):
+    for i, nn in enumerate([] if pack else [74, 81]):  # closing chime, only without a pack
         t = track(0.56)
         add(
             max(0, cursor - 0.53) + i * 0.089,
@@ -201,7 +224,8 @@ def compose(x, shots, N, folder, music_on, effects, bpm=120):
         :, None
     ]
     score = mix * (0.044 if music_on else 0) / rms(mix)
-    sfx = hits * (0.019 if effects else 0) / rms(hits)
+    # the same ceiling as the motion pass, so one setting rules every effect in the reel
+    sfx = hits * (10 ** (SFX_PEAK / 20) if effects else 0) / max(1e-5, np.abs(hits).max())
     music = score + sfx
     voice = voice * min(4, 0.158 / rms(voice))
     y = voice[:, None] + music
