@@ -54,7 +54,7 @@ LAND = {"whoosh": .1, "swish": .08, "whoosh-big": .2, "whip": .15, "riser": .4, 
 KINDS = {"title": "whoosh", "stat": "pop", "bars": "tick", "grid": "tick", "underline": "swish", "circle": "swish", "arrow": "swish",
          "burst": "pop", "ring": "thump", "wipe": "whoosh-big", "lower": "whoosh", "text": "whoosh", "box": "whoosh", "image": "pop",
          "clip": "whoosh", "prompt": "whoosh", "steps": "whoosh", "filecard": "whoosh", "giant": "thump", "field": "whoosh-big",
-         "streak": "riser", "cutzoom": "whoosh-big", "tag": "click", "endcard": "impact", "logo": "impact", "halo": "swish", "icon": "pop"}
+         "streak": "riser", "cutzoom": "whoosh-big", "tag": "click", "endcard": "impact", "logo": "impact", "halo": "swish", "icon": "pop", "rank": "whoosh", "bell": "swish", "crowd": "whoosh", "absorb": "riser", "equal": "whoosh", "sheet": "whoosh"}
 RANK = ["impact", "whoosh-big", "whip", "riser", "glitch", "success", "thump", "whoosh", "swish", "pop", "click", "tick"]  # who wins a pile-up
 
 
@@ -83,6 +83,15 @@ def events_from(motion, edit=None, fps=24):
         if ty == "steps":
             for it in el.get("items", []):
                 if it.get("done") is not None: add(it["done"], "click", .8)
+        if ty == "rank":
+            for it in el.get("items", []):
+                add(it["at"], "click", .7)
+                if it.get("strike") is not None: add(it["strike"], "swish", .9)
+                if it.get("lit") is not None: add(it["lit"], "thump")
+        for key, hit in (("mean", "thump"), ("same", "pop"), ("stampAt", "impact"), ("mark", "swish")):
+            if ty in ("bell", "crowd", "sheet") and el.get(key) is not None: add(el[key], hit)
+        if ty == "equal":
+            for at in el.get("at", []): add(at, "thump", .8)
         if ty == "filecard" and el.get("bar"): add(el["bar"][1], "success", .9)
     # hero caption words get a soft pop
     cap = motion.get("captions")

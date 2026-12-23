@@ -106,7 +106,9 @@ def plan(a):
     if house:
         from motion import director
         cap["breaks"] = [round(t0, 3) for t0, _, _ in rows[1:]]
-        els = director.direct(words, rows, set(hero), STOP, rows[-1][1] + edit["tail"] / 24, a.title, brand.get("line", prof.get("line") if not a.brand else None))
+        from motion import storyboard as SB
+        board = json.loads(Path(a.storyboard).read_text(encoding="utf-8")) if a.storyboard else SB.scenes(words, .5, rows[-1][1])
+        els = director.direct(words, board, set(hero), STOP, rows[-1][1] + edit["tail"] / 24, a.title, brand.get("line", prof.get("line") if not a.brand else None))
         if a.brand:
             for e in els:
                 if e["type"] == "endcard": e.update(word=brand.get("name", ""), handle=brand.get("handle", ""))
@@ -128,6 +130,7 @@ def plan(a):
     if brand.get("logo"):
         els.append({"type": "image", "src": brand["logo"], "t": [0.0, round(rows[-1][1], 2)], "x": 820, "y": 110, "w": 180, "h": 180, "fit": "contain", "push": 0, "in": "pop-oversize", "out": "cut", "why": "logo holds to the last frame"})
     motion = {"fps": 24, "style": a.style, "theme": prof["theme"], "captions": cap, "elements": els, "finish": prof["finish"], "sfx": True}
+    if house: motion["storyboard"] = board
     if any(e.get("behind") for e in els): motion["matte"] = "matte.mp4"  # motion matte writes it after the build
     Path(a.out).write_text(json.dumps(motion, indent=1, ensure_ascii=False), encoding="utf-8")
     if a.camera:  # fill moves on talking shots that have none, rhythm from the profile
@@ -233,13 +236,16 @@ def main(argv, leave=True):
     p = argparse.ArgumentParser(prog="cc.py motion"); sub = p.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("reframe"); r.add_argument("src"); r.add_argument("out"); r.add_argument("--headroom", default="auto"); r.add_argument("--prefer", default="speaker", choices=["speaker", "largest", "left", "right"]); r.add_argument("--hold", default="2.0")
     q = sub.add_parser("plan"); q.add_argument("--style", help="number, name or tag. Default: the Cut & Code house look"); q.add_argument("--words", required=True); q.add_argument("--edit", required=True)
-    q.add_argument("--out", required=True); q.add_argument("--hero"); q.add_argument("--title", help="Hook title, lines split with |"); q.add_argument("--brand")
+    q.add_argument("--out", required=True); q.add_argument("--hero"); q.add_argument("--title", help="Hook title, lines split with |"); q.add_argument("--brand"); q.add_argument("--storyboard", help="storyboard.json from `motion storyboard`, with every scene decided")
     q.add_argument("--camera", action="store_true", help="also write eased camera moves into edit.json"); q.add_argument("--focus", help="x,y of the face in output px")
     l = sub.add_parser("lint"); l.add_argument("--motion", required=True); l.add_argument("--edit"); l.add_argument("--video", help="built source.mp4: also checks that nothing covers the speaker's face")
     d = sub.add_parser("render"); d.add_argument("project"); d.add_argument("--motion", required=True); d.add_argument("--width", type=int, choices=[540, 1080], default=540); d.add_argument("--approved-revision"); d.add_argument("--sfx-peak", type=float, help="how loud the loudest sound effect is, in dBFS (0 is full scale, -45 is nearly silent). Saved in motion.json")
     bd = sub.add_parser("board"); bd.add_argument("project"); bd.add_argument("--motion", required=True); bd.add_argument("--out", required=True); bd.add_argument("--at", help="times in seconds, split with commas"); bd.add_argument("--tile", type=int, default=270)
     mt = sub.add_parser("matte"); mt.add_argument("src"); mt.add_argument("out"); mt.add_argument("--model")
     rc = sub.add_parser("roughcut"); rc.add_argument("--words", required=True); rc.add_argument("--out", required=True); rc.add_argument("--gap", default="0.4"); rc.add_argument("--pad", default="0.12"); rc.add_argument("--start"); rc.add_argument("--end")
+    pr = sub.add_parser("prep", help="step 1: time every word from the sound, then cut the pauses"); pr.add_argument("--video", type=Path, required=True); pr.add_argument("--words", help="optional .srt or words.json. Used for spelling only. Without it the words are written from the voice"); pr.add_argument("--out", required=True); pr.add_argument("--gap", type=float, default=.3, help="cut pauses longer than this many seconds"); pr.add_argument("--language", help="en, hi, gu ... Default: detected from the voice"); pr.add_argument("--native-script", action="store_true", help="keep Hindi in Devanagari instead of Latin letters")
+    sb = sub.add_parser("storyboard", help="step 2: plan every scene before any layer is made"); sb.add_argument("--words", required=True); sb.add_argument("--joins"); sb.add_argument("--out", required=True); sb.add_argument("--length", type=float, help="seconds of the clean video"); sb.add_argument("--share", type=float, default=.5, help="part of the reel that is pure motion graphics")
+    sy = sub.add_parser("sync", help="listen to the built reel and compare it with the captions"); sy.add_argument("project")
     e = sub.add_parser("editor"); e.add_argument("project"); e.add_argument("--motion", required=True); e.add_argument("--port", type=int, default=0); e.add_argument("--no-open", action="store_true")
     so = sub.add_parser("sounds", help="list the sound pack, or rebuild it from the owner's library"); so.add_argument("--build", help="cuts.json: which part of which file becomes which kind"); so.add_argument("--library", help="folder the cuts are taken from (read only)")
     nt = sub.add_parser("note", help="write one line to the Studio activity log, so the user sees what you are doing"); nt.add_argument("project"); nt.add_argument("text"); nt.add_argument("--by", default="Agent"); nt.add_argument("--at", type=float, help="reel time in seconds this is about")
@@ -258,6 +264,13 @@ def main(argv, leave=True):
     if a.cmd == "roughcut":
         from motion import roughcut
         return roughcut.run(a)
+    if a.cmd == "prep":
+        from motion import prep
+        if not a.video.is_file(): raise ValueError(f"Video not found: {a.video}")
+        return print(json.dumps(prep.prepare(a.video, load_words(a.words) if a.words else None, a.out, a.gap, a.language, not a.native_script), indent=1, ensure_ascii=False))
+    if a.cmd == "storyboard":
+        from motion import storyboard
+        return storyboard.write(load_words(a.words), json.loads(Path(a.joins).read_text()) if a.joins else [], a.out, a.length, a.share)
     if a.cmd == "plan": return plan(a)
     if a.cmd == "lint": return lint(a)
     if a.cmd == "sounds":
@@ -275,6 +288,9 @@ def main(argv, leave=True):
         from motion import editor
         st.check((st.base / "project.json").is_file(), f"No project at {st.base}")
         return editor.note(st.base, a.by, a.text, a.at)
+    if a.cmd == "sync":
+        from motion import prep
+        r = prep.check(st.base); print(json.dumps(r, indent=1, ensure_ascii=False)); sys.exit(0 if r["ok"] else 1)
     if a.cmd == "layer": return layer(a, st)
     if a.cmd == "render":
         if a.sfx_peak is not None:

@@ -40,6 +40,12 @@ On sheets 1 to 3 the left side is a reference reel and the right side is the sam
 9. **End card** over the last 1.6 seconds.
 
 ## Rhythm
+Storyboard first, always. **About half the reel is pure motion graphics**: full-frame scenes of 2 to 5 s (`field` without `behind`) that take turns with the speaker over the whole reel. The hook opens on the face. Every scene has a title bar (`tag`) and one picture that shows the sentence, and something on screen changes at least every 3 to 5 seconds. Change the ground from scene to scene (ink grid, accent, ink mesh, chalk).
+
+On speaker scenes keep the title bar off the hair (below the captions), and use smooth moves: settle, push-in, pull-out.
+
+Pictures for full-frame scenes: `equal` (X is Y), `crowd` (everybody becomes the same), `absorb` (many things go into one), `bell` (what is usual), `rank` (who goes first, who is left), `sheet` (a page, stamped), `prompt`, `steps`, `bars`, `stat`.
+
 A new picture every 2 to 3 seconds. Alternate loud (giant, field) and calm (halo, card). Never two loud devices in a row, never more than three flashes in one second (lint refuses it: photosensitive viewers).
 
 ## Sound

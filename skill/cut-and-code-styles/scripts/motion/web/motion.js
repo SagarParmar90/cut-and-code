@@ -360,8 +360,10 @@ window.renderAt = (t) => {
   if (video) { L.room(t, video); rear(); L.person(t, video, person); L.camera(t); }
   else if (person && pass !== "front") { rear(); c.globalCompositeOperation = "destination-out"; c.drawImage(person, 0, 0, W, H); c.globalCompositeOperation = "source-over"; }
   for (const sc of M._scenes || []) { if (t >= sc[0] && t < sc[1] && sc[3] > 0) { c.globalAlpha = sc[3]; c.fillStyle = sc[2]; c.fillRect(0, 0, W, H); c.globalAlpha = 1; } }
+  const cover = (e) => e.type === "field" && !e.behind; const covers = (M.elements || []).filter(cover); covers.forEach((e) => draw(covers.some((o) => Math.abs(o.t[0] - e.t[1]) < .05) ? { ...e, t: [e.t[0], e.t[1] + .6], out: "cut" } : e)); // the old ground stays under the new one, so the speaker never flashes between two scenes
+  // a full-frame scene covers the speaker, and captions stay on top of it
   if (M.captions) { c.save(); drawCaptions(M.captions, t, pass || video || person ? "front" : undefined); c.restore(); }
-  for (const el of M.elements || []) if (!((pass || video || person) && el.behind)) draw(el);
+  for (const el of M.elements || []) if (!cover(el) && !((pass || video || person) && el.behind)) draw(el);
   return true;
 };
 // which passes frame t needs, so render.py can skip empty ones

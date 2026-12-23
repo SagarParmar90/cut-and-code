@@ -31,13 +31,27 @@ def _beats(rows, words):
     return out
 
 
-def direct(words, rows, hero, stop, end, headline=None, line=None):
-    """rows: (start, end, shot) of the edited timeline. end: length of the reel, tail included."""
+GROUNDS = (("ink", "grid"), ("accent", "grid"), ("ink", "mesh"), ("chalk", "grid"))
+
+
+def graphic(scene, n, words, hero, stop):
+    """A full-frame scene in draft: ground, title bar, the spoken key word. Its picture is added by the editor."""
+    a, b = scene["t"]; colour, pattern = GROUNDS[n % len(GROUNDS)]; w = _word(words, a, b, hero, stop)
+    els = [{"type": "field", "t": [a, b], "color": colour, "pattern": pattern, "in": "blocks", "out": "cut", "seed": n + 3, "why": "pure motion graphic scene: " + (scene.get("shows") or scene["says"])}]
+    if scene.get("title"): els.append({"type": "tag", "t": [round(a + .12, 3), b], "text": scene["title"], "y": 270, "size": 38, "solid": colour == "ink", "in": "drop", "out": "cut", "why": "title bar: names this scene"})
+    if w: els.append({"type": "giant", "t": [round(max(a + .1, w["s"]), 3), b], "text": re.sub(r"[.,;:!?।]+$", "", w["w"]), "y": 760, "color": "brand" if colour == "ink" else "ink", "out": "hold", "why": "the word this scene is about, as it is said. Replace it with the picture from the storyboard"})
+    return els
+
+
+def direct(words, board, hero, stop, end, headline=None, line=None):
+    """board: scenes from storyboard.py. end: length of the reel, tail included."""
+    rows = [(*s["t"], {"shade": 1} if s["kind"] == "graphic" else {}) for s in board]
     els, last_flash = [], .5
     clean = lambda s: re.sub(r"[.,;:!?।]+$", "", s)
     els.append({"type": "look", "kind": "silhouette", "on": "person", "t": [0, .5], "pulses": 2, "why": "the speaker lights up: the scroll stop"})
     cuts = 0
-    for i, (a, b, shot, cut) in enumerate(_beats(rows, words)):
+    for n, s in enumerate(x for x in board if x["kind"] == "graphic"): els += graphic(s, n, words, hero, stop)
+    for i, (a, b, shot, cut) in enumerate(_beats([r for r in rows if not r[2]], words)):
         n = i % len(DEVICES)
         if i and cut and b - a > .8:
             move = MOVES[cuts % len(MOVES)]; cuts += 1

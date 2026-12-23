@@ -16,6 +16,9 @@ cc.py build ─▶ work/P/source.mp4 ─ motion board (stills) ─ motion render
 | Command | What it does |
 |---|---|
 | `reframe IN OUT [--prefer speaker\|largest\|left\|right]` | 16:9 → 9:16 that follows the active speaker's face, locks the frame and only re-centres with a short eased move. Detects split-screen two-shots and keeps the crop inside the speaker's panel. `--headroom auto` adds room on top only when the picture is already black there. Vertical input is only resized. |
+| `prep --video RAW --words SRT --out prep/ [--gap 0.3]` | **Step 1 of every edit.** Times each word from the sound (the `.srt` is spelling only), cuts pauses, fillers and false starts at the real edge of the voice, crops wide footage. Writes `clean.mp4`, `words.json`, `joins.json`, `cuts.md`, `sync.json`. |
+| `storyboard --words W --joins J --out prep/ [--share 0.5]` | **Step 2.** Scenes of 2 to 5 s, about half `graphic`. Fill in `title` and `shows`, then run it again to refresh `edit.json`. An existing storyboard is kept. |
+| `sync P` | Listens to the built reel and compares it with the captions. Exit 1 when they disagree. |
 | `roughcut --words raw_words.json --out cut/` | Transcript-first rough cut: removes dead air ≥ 0.4 s (keeps 0.12 s pad), fillers (um/uh/hm), false starts and short restarts. Writes `edit.json`, output-timeline `words.json`, and `cuts.md` listing every removal for a human veto. |
 | `plan --style ID --words W --edit E --out motion.json [--camera] [--hero a,b] [--title "line\|big line"] [--brand brand.json]` | Style profile → captions, card transitions, finish. `--camera` writes eased moves on every talking shot (alternating tight/wide jump cuts, micro-segments hold). Card placeholders carry a `todo` that lint refuses until you art-direct them. |
 | `lint --motion M --edit E [--video source.mp4]` | The craft gate. Refuses: a reel that is only a title and captions, more than 7 s of captions alone, guessed key words, elements without `why`, unknown types and missing fields, elements that cover each other, the captions or (with `--video`) the face, words shown twice, TODOs, fades, text outside the safe zone, talking shots > 1.2 s with no camera move. |
@@ -58,8 +61,14 @@ Every element: `t:[in,out]`, `in`, `out`, `why`, optional `inDur`, `outDur`, `in
 | `filecard` | exports, delivers, downloads | `name,sub,ext,bar:[t0,t1],badge` |
 | `clip` | talks about something that was filmed | `src` (your own B-roll), `from`, `x,y,w,h,radius` |
 | `image` | shows a logo, screenshot, product | `src` (relative to motion.json), `fit`, `radius`, `push` (Ken Burns) |
+| `equal` | says X is Y | `a,b,at:[ta,tb],y,gap,size`, `on: light` on a light ground |
+| `crowd` | says everybody is or becomes the same | `cols,rows,y,same` (time they turn equal) |
+| `absorb` | says many things go into one | `words[],label,x,y,radius,full` (time it is full), `n` |
+| `bell` | talks about odds, averages, what is usual | `y,rows,fill,mean` (time the middle lights),`label` |
+| `rank` | says who is first or last | `items[{label,at,strike,lit}],y,size,row` |
+| `sheet` | talks about a text or document | `title,rows,write,mark,stamp,stampAt,x,y,w,h` |
 | `giant` | lands one word that matters | `text` (`one\|line` splits it round the head), `small`, `color: brand\|accent\|chalk\|ink`, `order: lr\|scatter`, `handles`, `out: suck\|hold`; use `behind: true` |
-| `field` | needs a poster moment | `color`, `pattern: grid\|mesh\|checker\|none`, `in: blocks\|cut`; behind the speaker |
+| `field` | needs a poster moment | `color`, `pattern: grid\|mesh\|checker\|none`, `in: blocks\|cut`; behind the speaker, or **without `behind` it covers the speaker: a pure motion graphic scene** (captions stay on top) |
 | `look` | flash, cut-out, calm the room | `kind: mono\|halftone\|invert\|blur\|dim\|silhouette`, `on: all\|person\|room`, `pulses`, `ramp`, `rim` |
 | `cutzoom` | changes thought at a cut | `kind: zoom\|whip`, `at` (the cut), `amount`, `flash` |
 | `halo`, `pills` | lists things | ring behind the speaker; `items[{label,at,icon}]`, icons bolt, scissors, rocket, code |

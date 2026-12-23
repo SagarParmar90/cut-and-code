@@ -91,9 +91,9 @@ window.ccLockup = (cfg, t) => {
     const H0 = g.lay.reduce((a, r) => a + r.size * (r.top ? .92 : 1.12), 0); let y = cy - H0 / 2; c.save(); c.globalAlpha = 1 - po * po; if (po > 0) { c.translate(W / 2, cy); c.scale(1 - .05 * po, 1 - .05 * po); c.translate(-W / 2, -cy); }
     for (const r of g.lay) {
       y += r.size * (r.top ? .86 : .9); const tot = r.w.reduce((a, b) => a + b, 0) + r.sp * (r.ws.length - 1); let x = W / 2 - tot / 2; const x0 = x;
-      const fill = r.top && g.hot ? (cfg.heroFill || accent()) : light();
+      const day = (window.MO.elements || []).some((e) => e.type === "field" && !e.behind && ["accent", "brand", "chalk"].includes(e.color || "accent") && g.s >= e.t[0] - .05 && g.s < e.t[1]), fill = day ? dark() : r.top && g.hot ? (cfg.heroFill || accent()) : light(); // dark words on a light scene
       r.ws.forEach((w, k) => { const u = clamp((t - w.s) / (9 * F)); if (t >= w.s - .001) { const e = backOut(u); c.save(); c.globalAlpha *= clamp(.25 + u * 3); if (u < .4) c.filter = `blur(${((.4 - u) * 14).toFixed(1)}px)`; c.translate(0, (1 - e) * (r.top ? 78 : 46));
-        drawText(r.tx(w), x, y, { font: r.font, size: r.size, track: r.top ? -2 : 0, color: fill === "brand" ? brandFill(x0, y - r.size * .8, tot, r.size * .8) : fill, glow: r.top && g.hot ? cfg.glow ?? 34 : 0, shadowBlur: 18, shadowY: 4 }); c.restore(); } x += r.w[k] + r.sp; });
+        drawText(r.tx(w), x, y, { font: r.font, size: r.size, track: r.top ? -2 : 0, color: fill === "brand" ? brandFill(x0, y - r.size * .8, tot, r.size * .8) : fill, glow: r.top && g.hot && !day ? cfg.glow ?? 34 : 0, shadow: !day, shadowBlur: 18, shadowY: 4 }); c.restore(); } x += r.w[k] + r.sp; });
       y += r.size * (r.top ? (r.ws.some((w) => INDIC.test(w.w)) ? .24 : .06) : .22);
     }
     c.restore();

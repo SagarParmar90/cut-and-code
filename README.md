@@ -30,24 +30,42 @@ Works as a Claude skill (`skill/cut-and-code-styles/SKILL.md`) and as a plain CL
 
 Style boards: [`docs/boards/`](docs/boards/). Full DNA specs: `skill/cut-and-code-styles/references/dna/`.
 
-## Quick start
+## Start here (complete beginner)
+
+You need a coding agent (Claude Code, Antigravity, Codex, Cursor or Gemini CLI), Python 3.10 or newer, and internet for the first run. Open your agent, then **paste this prompt**:
+
+```text
+Install the Cut & Code video editing skill for me.
+1. Clone https://github.com/SagarParmar90/cut-and-code into a new folder.
+2. Run `python3 install.py` inside it (on Windows: `py -3 install.py`). If Python is missing, tell me how to install it first.
+3. When it finishes, run `python3 skill/cut-and-code-styles/scripts/run.py doctor` and show me the result in plain words.
+4. Tell me to restart you, then tell me the exact sentence to say to edit my first video.
+Explain each step in one short line, and fix errors yourself before asking me.
+```
+
+Restart the agent, open it in the folder that holds your video, and say:
+
+> Edit raw.mp4 with Cut & Code. Open the Studio first so I can watch.
+
+### How to use it, in short
+1. **Put your raw talking-head video in a folder** and open your agent in that folder.
+2. **Ask for the edit** with the sentence above. No subtitle file is needed: the skill listens to the voice (English, Hindi, Hinglish), cuts pauses, writes a storyboard and builds the reel in the Cut & Code look.
+3. **Watch it in the Studio** (a local timeline in your browser). Ask for changes in plain words: "make the hook bigger", "less zoom", "new caption colour".
+4. **Approve, then export.** Nothing is exported until you say so.
+
+Options: pick another style by name ("use Podcast Quote Cards"), or say "in Hinglish" if the voice is mixed. More detail and per-agent steps: [INSTALL.md](skill/cut-and-code-styles/INSTALL.md) and [START-HERE.md](skill/cut-and-code-styles/START-HERE.md).
+
+### Manual install
 ```sh
 git clone https://github.com/SagarParmar90/cut-and-code.git && cd cut-and-code
-python3 install.py            # puts the skill into every coding agent on this computer
+python3 install.py            # copies the skill into every coding agent on this computer
+python3 install.py --agent claude   # or one agent: claude, codex, cursor, gemini, antigravity
 ```
-Then tell your agent: "Edit this video with Cut & Code". You need Python 3.10+. The first run installs the rest, and tells you if ffmpeg has to be installed by hand.
-
 Prefer Node? `npx skills add SagarParmar90/cut-and-code` does the same.
 
-| Where you work | How to use it |
-|---|---|
-| Claude Code, Codex, Cursor, Gemini CLI, Antigravity, GitHub Copilot and other coding agents | `python3 install.py` |
-| Claude app | Zip `skill/cut-and-code-styles` and upload it as a skill. Code execution must be on |
-| ChatGPT or Gemini in the browser | Give it [references/web-chat.md](skill/cut-and-code-styles/references/web-chat.md) and your transcript. It writes the plan, your computer renders it with the command below |
-
-```sh
-python3 skill/cut-and-code-styles/scripts/run.py studio --video raw.mp4 --words raw.srt --plan plan.json
-```
+> **Not in this repo:** the author's sound-effect pack and the picture sheets of the house look are private, so the public copy has no `assets/sfx` sounds and no `assets/dna-evidence/cut-and-code` sheets. Edits still work; add your own copyright-free sounds to `assets/sfx` ([how](skill/cut-and-code-styles/references/motion/sounds.md)).
+>
+> **Tested so far:** Claude Code on Mac and Linux. Not yet run inside Antigravity, ChatGPT or Codex, or on Windows.
 
 ## Demo reels
 540p previews made with the skill (each test used a different style):

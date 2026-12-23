@@ -91,7 +91,7 @@ def picture_key(proj, motion, width, base):
 
 
 def engine_js():
-    return "\n".join((HERE / "web" / f).read_text(encoding="utf-8") for f in ("motion.js", "look.js"))
+    return "\n".join((HERE / "web" / f).read_text(encoding="utf-8") for f in ("motion.js", "look.js", "scenes.js"))
 
 
 def page_html(motion):

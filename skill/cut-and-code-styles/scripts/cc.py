@@ -20,23 +20,32 @@ def launchers(dest, command):
         '@echo off\r\ncd /d "%~dp0"\r\nset "CC_WORK=%~dp0work"\r\nwhere py >nul 2>nul && (py -3 scripts\\run.py ' + command + ") || (python scripts\\run.py " + command + ")\r\npause\r\n", newline="")
 
 
-def house_draft(name, words):
-    """Transcript only, no plan: cut the pauses, then let the house look direct a first draft."""
-    import json, tempfile
-    from motion import cli
-    with tempfile.TemporaryDirectory() as td:
-        run = lambda *a: sp.run([sys.executable, str(Path(__file__).resolve()), *map(str, a)], check=True, capture_output=True, text=True)
-        try:
-            run("dna", "plan", "--words", words.resolve(), "--out", td, "--title", name)
-            run("motion", "plan", "--words", f"{td}/words.json", "--edit", f"{td}/edit.json", "--out", f"{td}/motion.json", "--camera")
-        except sp.CalledProcessError as e:
-            raise ValueError("Could not draft from these words: " + (e.stderr or "").strip()[-300:])
-        edit = json.loads(Path(td, "edit.json").read_text(encoding="utf-8"))
-        edit.pop("style", None)
-        return edit, json.loads(Path(td, "motion.json").read_text(encoding="utf-8"))
+def prepared(video, words, name, language=None, roman=True):
+    """Step 1, always: words and times from the voice, pauses out. Everything after this edits prep/clean.mp4.
+    A subtitle file is optional. Without one the words are written by the speech model from the sound."""
+    from motion import cli, prep
+    folder = st.WORK / f"{name}-prep"
+    if not (folder / "sync.json").is_file():
+        r = prep.prepare(video.resolve(), cli.load_words(words) if words else None, folder, language=language, roman=roman)
+        off = r["supplied_times"]
+        if off: print(f"Pauses removed: {r['raw_seconds']}s is now {r['clean_seconds']}s. The supplied word times were {off['median']}s off (worst {off['worst']}s) and were replaced by the voice's own.", file=sys.stderr)
+        else: print(f"No subtitle file given, so the words were written from the voice. Pauses removed: {r['raw_seconds']}s is now {r['clean_seconds']}s. Check the spelling of names in {folder / 'words.json'}.", file=sys.stderr)
+    return folder
 
 
-def studio(video, words, plan, name, open_browser):
+def house_draft(name, folder):
+    """No plan: storyboard first, then let the house look direct a first draft of it."""
+    import json
+    run = lambda *a: sp.run([sys.executable, str(Path(__file__).resolve()), "motion", *map(str, a)], check=True, capture_output=True, text=True)
+    try:
+        run("storyboard", "--words", folder / "words.json", "--joins", folder / "joins.json", "--out", folder)
+        run("plan", "--words", folder / "words.json", "--edit", folder / "edit.json", "--storyboard", folder / "storyboard.json", "--out", folder / "motion.json", "--camera")
+    except sp.CalledProcessError as e:
+        raise ValueError("Could not draft from these words: " + (e.stderr or "").strip()[-300:])
+    return [json.loads((folder / f).read_text(encoding="utf-8")) for f in ("edit.json", "motion.json")]
+
+
+def studio(video, words, plan, name, open_browser, language=None, roman=True):
     """Raw video (plus an optional plan from any chat assistant) to an open Studio, in one step."""
     import json
     from recipe import build
@@ -50,12 +59,13 @@ def studio(video, words, plan, name, open_browser):
         data = json.loads(plan.read_text(encoding="utf-8-sig")) if plan else {}
         st.check(isinstance(data, dict), "The plan must be one JSON object with edit and motion")
         n = int(float(st.probe(video)["format"]["duration"]) * 24)
-        if words and not data:
-            edit, motion = house_draft(name, words)
+        if not data:
+            folder = prepared(video, words, name, language, roman); video = folder / "clean.mp4"
+            edit, motion = house_draft(name, folder)
         else:
             edit = data.get("edit") or {"title": name, "effects": False, "shots": [{"frames": [0, min(n, 24 * 180)], "name": "Take", "move": {"type": "drift", "amount": 0.04}}]}
             motion = data.get("motion") or {"elements": []}
-            timed = cli.load_words(words) if words else data.get("words")
+            timed = cli.load_words(prepared(video, words, name, language, roman) / "words-raw.json") if words or not data.get("words") else data.get("words")  # a plan cuts the raw video, so it needs raw times, heard not typed
             if timed:
                 look = json.loads((cli.REF / "profiles.json").read_text(encoding="utf-8"))["cut-and-code"]["captions"]
                 motion["captions"] = {**look, "hero": [], **(motion.get("captions") or {}), "words": cli.to_output_times(timed, edit)}
@@ -167,7 +177,9 @@ def main():
             parser.add_argument("--video", type=Path, required=True)
         if key == "studio":
             parser.add_argument("--video", type=Path, help="Raw video. Asks when left out")
-            parser.add_argument("--words", type=Path, help="words.json or .srt timed to the raw video")
+            parser.add_argument("--words", type=Path, help="optional: words.json or .srt for the spelling. Left out, the words are written from the voice")
+            parser.add_argument("--language", help="en, hi, gu ... Default: detected from the voice")
+            parser.add_argument("--native-script", action="store_true", help="keep Hindi in Devanagari instead of Latin letters")
             parser.add_argument("--plan", type=Path, help="JSON plan written by a chat assistant (see references/web-chat.md)")
             parser.add_argument("--name")
             parser.add_argument("--no-open", action="store_true")
@@ -195,7 +207,7 @@ def main():
         )
         st.base = st.WORK / a.project
     if a.action == "studio":
-        studio(a.video, a.words, a.plan, a.name, not a.no_open)
+        studio(a.video, a.words, a.plan, a.name, not a.no_open, a.language, not a.native_script)
     elif a.action == "styles":
         import styles
         print(st.dump(styles.resolve(a.choice)) if a.choice else styles.menu())
@@ -227,7 +239,7 @@ def main():
                     },
                     modules={
                         k: bool(importlib.util.find_spec(k))
-                        for k in ["numpy", "scipy", "cv2", "playwright"]
+                        for k in ["numpy", "scipy", "cv2", "playwright", "faster_whisper"]
                     },
                 )
             )

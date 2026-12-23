@@ -4,17 +4,20 @@
 These checks fail that reel. They cannot judge taste, so the storyboard still has to be looked at.
 """
 # Elements that SHOW the spoken idea. The rest decorate or repeat it.
-SHOW = {"stat", "grid", "bars", "arrow", "image", "clip", "prompt", "steps", "filecard", "pills"}
+SHOW = {"stat", "grid", "bars", "arrow", "image", "clip", "prompt", "steps", "filecard", "pills", "rank", "bell", "crowd", "absorb", "equal", "sheet"}
 DECOR = {"burst", "ring", "glow", "wipe", "underline", "circle", "pixels", "halftone", "streak", "halo", "cutzoom", "icon", "logo", "tag"}
 TEXTUAL = {"text", "title", "stat", "lower"}
 REQUIRED = {"text": ["text"], "stat": ["from", "to"], "bars": ["values"], "arrow": ["from", "to"], "image": ["src"],
             "clip": ["src"], "prompt": ["lines"], "steps": ["items"], "lower": ["title"], "title": [], "grid": [],
             "underline": [], "circle": [], "burst": [], "ring": [], "glow": [], "wipe": [], "box": [], "filecard": [],
             "giant": ["text"], "field": [], "look": ["kind"], "cutzoom": [], "pixels": [], "halftone": [], "streak": [], "halo": [], "tag": ["text"], "pills": ["items"],
-            "icon": ["name"], "logo": [], "endcard": []}
+            "icon": ["name"], "logo": [], "endcard": [],
+            "rank": ["items"], "bell": [], "crowd": [], "absorb": ["words"], "equal": ["a", "b"], "sheet": []}
 LOOKS = {"mono", "halftone", "invert", "blur", "dim", "silhouette"}
 ICONS = {"bolt", "scissors", "rocket", "code"}
 GAP_S = 7.0        # longest stretch with captions only
+CHANGE_S = 5.0     # house look: something on screen changes at least this often
+SHARE = (.4, .6)   # house look: part of the talk that is pure motion graphics
 IDEA_EVERY_S = 10  # at least one shown idea per this many seconds
 
 
@@ -23,6 +26,15 @@ def bbox(el):
     ty = el["type"]
     if ty in ("wipe", "burst", "ring", "glow", "arrow", "underline", "circle", "box", "look", "cutzoom", "pixels", "halftone", "streak", "halo", "field", "endcard", "icon", "logo"):
         return None
+    if ty == "rank":
+        r = el.get("row") or el.get("size", 84) * 1.75; y = el.get("y", 620); return 90, y, 990, y + r * len(el["items"])
+    if ty == "bell": return 90, el.get("y", 1240) - 700, 990, el.get("y", 1240) + 40
+    if ty == "crowd":
+        y, g = el.get("y", 620), el.get("gap") or 900 / el.get("cols", 5) * 1.12; return 90, y, 990, y + g * el.get("rows", 4)
+    if ty == "absorb":
+        y, r = el.get("y", 800), el.get("radius", 170); return 540 - r, y - r, 540 + r, y + r
+    if ty == "equal": return 90, el.get("y", 700) - 200, 990, el.get("y", 700) + el.get("gap", 420) + 50
+    if ty == "sheet": return el.get("x", 170), el.get("y", 420), el.get("x", 170) + el.get("w", 740), el.get("y", 420) + el.get("h", 820)
     if ty == "tag":
         s = el.get("size", 34); w = len(el["text"]) * s * .75 + s * 1.9; x, y = el.get("x", 540), el.get("y", 300)
         return x - w / 2, y - s, x + w / 2, y + s
@@ -71,6 +83,30 @@ def _overlap(a, b):
 def _name(i, el):
     said = el.get("text") or el.get("label") or " / ".join(l.get("text", "") for l in el.get("lines", []) if isinstance(l, dict))
     return f"element {i + 1} ({el['type']}{' ' + repr(said[:24]) if said else ''})"
+
+
+def covers(motion):
+    return [el["t"] for el in motion.get("elements", []) if el["type"] == "field" and not el.get("behind")]
+
+
+def storyboard(motion, good, full, duration):
+    """The house rules: a storyboard first, about half pure motion graphics, and never a picture that stands still."""
+    board = motion.get("storyboard"); out = []
+    if not board: return ["storyboard: missing. Run `motion storyboard`, decide every scene, then `motion plan --storyboard`"]
+    for s in board:
+        if not (s.get("title") and s.get("shows")): out.append(f"storyboard: scene {s['n']} ({s['t'][0]:.1f}s, \"{s['says'][:40]}\") has no title or no `shows`. Decide what we see before making layers")
+    end = board[-1]["t"][1]; seen = {round(t / 24, 3) for t in range(int(end * 24)) if any(a <= t / 24 < b for a, b in full)}; part = len(seen) / max(1, int(end * 24))
+    if not SHARE[0] <= part <= SHARE[1]: out.append(f"storyboard: {part * 100:.0f}% of the reel is pure motion graphics (a `field` without behind). Aim for half, {SHARE[0] * 100:.0f} to {SHARE[1] * 100:.0f}%")
+    for s in board:
+        a, b = s["t"]
+        if s["kind"] == "graphic" and not any(el["type"] in SHOW and el["t"][0] < b - .3 and el["t"][1] > a + .3 for _, el in good): out.append(f"storyboard: graphic scene {s['n']} at {a:.1f}s only has type on it. Add the picture that shows \"{s['says'][:40]}\"")
+    hits = {0.0, end}
+    for _, el in good:
+        if el["type"] in ("look", "cutzoom", "pixels", "glow"): continue
+        hits.add(el["t"][0]); hits |= {it[k] for it in el.get("items", []) if isinstance(it, dict) for k in ("at", "strike", "lit", "done") if it.get(k) is not None}; hits |= {el[k] for k in ("mean", "same", "stampAt", "mark") if el.get(k) is not None}
+    hits = sorted(h for h in hits if 0 <= h <= end)
+    out += [f"storyboard: nothing on screen changes from {a:.1f}s to {b:.1f}s. Change a picture, icon or title bar at least every {CHANGE_S:.0f}s" for a, b in zip(hits, hits[1:]) if b - a > CHANGE_S]
+    return out
 
 
 def check(motion, duration=None, edit_rows=None, faces=None):
@@ -130,8 +166,10 @@ def check(motion, duration=None, edit_rows=None, faces=None):
                 if ba[1] < y + down and ba[3] > y - up and not a.get("over"):
                     issues.append(f"{_name(i, a)}: captions run through it at {w['s']:.1f}s. Move it, or add a captions.yAt window")
                     break
+    full = covers(motion)
     # face
     for t, (fx, fy, fw, fh) in faces or []:
+        if any(a <= t < b for a, b in full): continue  # a full-frame scene: no face on screen
         face = (fx + fw * .1, fy + fh * .12, fx + fw * .9, fy + fh)  # brow to chin
         for i, el, b in boxes:
             if b and not el.get("behind") and el["t"][0] + .2 <= t <= el["t"][1] - .2 and _overlap(face, b) > .12:
@@ -141,6 +179,7 @@ def check(motion, duration=None, edit_rows=None, faces=None):
     # direction
     if cap.get("heroAuto"):
         issues.append("captions: hero words were guessed from word length. Pick the words the speaker stresses with --hero, or edit captions.hero and remove heroAuto")
+    if motion.get("style") == "cut-and-code" and duration: issues += storyboard(motion, good, full, duration)
     if duration:
         ideas = [el for _, el in good if el["type"] in SHOW]
         cards = [r for r in edit_rows or [] if r[2].get("layers") and r[2].get("shade", 0) >= .9]
