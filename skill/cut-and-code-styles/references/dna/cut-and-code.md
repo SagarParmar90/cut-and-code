@@ -2,6 +2,20 @@
 
 For talking-head videos and Cut & Code's own content. Based on the owner's brand board and four reference reels they picked for text animation, captions, easing, zooms, masking, flashes and graphics. Timings below were read from stills, frame by frame. Nobody listened to the references, so nothing here describes their sound.
 
+## See it first
+Open these before planning. They live in `assets/dna-evidence/cut-and-code/` (only in the owner's own copy of the skill, not in the public repo).
+
+| File | Shows |
+|---|---|
+| `0-brand-board.jpg` | the owner's brand board: logo, colours, type, icons |
+| `1-type.jpg` | words behind the head, how they leave, split words, two-tier captions |
+| `2-movement.jpg` | opening flash, hidden cuts, light streak, pixel blocks |
+| `3-layout.jpg` | poster moment, labels on their words, picture cards, counting number |
+| `4-whole-reel.jpg` | one finished reel, about a still per second: the pace to match |
+| `sample-motion.json` | that reel's exact settings. Read it for values, never copy its words or times into another video |
+
+On sheets 1 to 3 the left side is a reference reel and the right side is the same device in this look. Take the **timing** from the left and the **look** from the right.
+
 ## Brand
 | | |
 |---|---|

@@ -28,5 +28,5 @@ Lower is quieter: -12 is upfront, -22 sits under the voice, -45 is close to sile
 ## Rebuild or extend the pack
 `cc.py motion sounds --build cuts.json --library "/path/to/Sound Effects"`. The library is only read. `cuts.json` is a list of `{"kind": "whoosh", "src": "Whooshes/file.mp3", "from": 0.2, "to": 0.9, "fadeOut": 0.1}`; the list used for the current pack is in `assets/sfx/cuts.json`.
 
-## Licences
-Sound shops usually allow use inside a finished video and forbid passing on the raw files. The audio, `pack.json` and `cuts.json` are therefore git-ignored: they travel in the owner's own zip, not in the public repository. Before giving away or selling the skill, take out every sound whose licence does not allow it.
+## Where they come from
+The owner collected these sounds and states they are copyright free. The audio, `pack.json` and `cuts.json` travel in the owner's own zip and are git-ignored, so the public repository has no audio.

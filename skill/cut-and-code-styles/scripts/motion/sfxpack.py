@@ -1,13 +1,13 @@
 """The sound pack in assets/sfx: short, trimmed, level-matched cuts from the owner's own sound library.
 
 pack.json holds one entry per sound: kind, file, `peak` (seconds from the start to the loudest moment, so a whoosh
-can be placed with its peak ON the movement), and where it came from. Audio files are never committed to the public
-repository because their licences do not allow passing on raw files; the owner's own zip carries them.
+can be placed with its peak ON the movement), and the file it was cut from. The owner's own zip carries the audio; it is
+git-ignored, so the public repository has none.
 
   cc.py motion sounds                       list the pack
   cc.py motion sounds --build cuts.json --library "/path/to/library"   rebuild it from a list of cuts
 """
-import json, re, subprocess
+import json, subprocess
 from functools import lru_cache
 from pathlib import Path
 import numpy as np
@@ -41,17 +41,9 @@ def build(cuts, library, out=DIR):
         peak, level = _loudest(x); x *= 10 ** (LEVEL[c["kind"]] / 20) / max(level, 1e-6); x *= min(1, .97 / np.abs(x).max())
         count[c["kind"]] = count.get(c["kind"], 0) + 1; name = f"{c['kind']}-{count[c['kind']]}.wav"
         wavfile.write(out / name, FS, (x * 32767).astype(np.int16))
-        rows.append({"kind": c["kind"], "file": name, "peak": round(peak / FS, 3), "seconds": round(len(x) / FS, 2), "from": c["src"], "source": source_of(c["src"])})
-    (out / "pack.json").write_text(json.dumps({"note": "Licences allow use inside videos. Do not share or sell these files on their own.", "sounds": rows}, indent=1), encoding="utf-8")
+        rows.append({"kind": c["kind"], "file": name, "peak": round(peak / FS, 3), "seconds": round(len(x) / FS, 2), "from": c["src"]})
+    (out / "pack.json").write_text(json.dumps({"note": "Cut from the owner's own library. The owner states these sounds are copyright free.", "sounds": rows}, indent=1), encoding="utf-8")
     load.cache_clear(); return rows
-
-
-def source_of(name):
-    """Best guess at the shop from the file name. A guess, not a licence check."""
-    if "Epidemic Sound" in name or re.search(r"(^|/)ES_", name): return "Epidemic Sound (from the file name)"
-    if "hoopr" in name.lower(): return "Hoopr (from the file name)"
-    if re.search(r"(^|/)MA_|_source_\d+|^Whip SFX Pack/", name): return "Motion Array (guessed from the file name)"
-    return "unknown"
 
 
 @lru_cache(maxsize=4)

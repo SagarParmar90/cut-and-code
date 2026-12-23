@@ -95,7 +95,7 @@ def portable(dest, project):
         not dest.is_relative_to(src / "scripts"), "Choose a destination outside scripts"
     )
     dest.mkdir(parents=True)
-    for d in ["scripts", "references", "assets/models", "assets/boards", "assets/sfx"]:
+    for d in ["scripts", "references", "assets/models", "assets/boards", "assets/dna-evidence", "assets/sfx"]:
         if not (src / d).is_dir():
             continue
         shutil.copytree(

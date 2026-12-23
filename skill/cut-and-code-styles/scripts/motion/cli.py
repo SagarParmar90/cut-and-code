@@ -6,7 +6,7 @@ from motion.textutil import norm
 
 HERE = Path(__file__).parent
 REF = HERE.parent.parent / "references" / "motion"
-STOP = set("a an the and or but so to of in on at for is are was were be been i you he she it we they me my your our this that these those with as by from like just really very have has had do does did not no yes um uh".split())
+STOP = set("a an the and or but so to of in on at for is are was were be been i you he she it we they me my your our this that these those with as by from like just really very have has had do does did not no yes um uh into onto than then about over under out up down off if when while because can could will would should may might must some any all more most much many here there what which who how why its their them his her also only even too".split())
 
 
 def load_words(path):
@@ -267,7 +267,7 @@ def main(argv, leave=True):
             sfxpack.build(json.loads(Path(a.build).read_text(encoding="utf-8")), a.library)
         f = sfxpack.DIR / "pack.json"
         rows = json.loads(f.read_text(encoding="utf-8"))["sounds"] if f.is_file() else []
-        print(json.dumps({"folder": str(sfxpack.DIR), "sounds": [{k: r[k] for k in ("kind", "file", "seconds", "from", "source")} for r in rows]}, indent=1)); return
+        print(json.dumps({"folder": str(sfxpack.DIR), "sounds": [{k: r[k] for k in ("kind", "file", "seconds", "from")} for r in rows]}, indent=1)); return
     import studio as st
     st.check(re.fullmatch("[a-zA-Z0-9_-]+", a.project), "Use a simple project name")
     st.base = st.WORK / a.project

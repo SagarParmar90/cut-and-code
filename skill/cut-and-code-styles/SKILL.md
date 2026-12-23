@@ -9,7 +9,7 @@ Goal: the final edit must look like it came from an experienced video editor *an
 
 ## The default: Cut & Code house look (`cut-and-code`, number 0)
 
-Use it unless the user names another style. Do not show a menu first. Read [its DNA](references/dna/cut-and-code.md), then `studio --video RAW --words WORDS` writes a directed first draft in this look (behind-head words, a poster moment, a halo list, masked cuts, end card). Treat the draft as a rough: replace its guesses with the words the speaker stresses, and add what shows the idea (`pills`, `prompt`, `steps`, `grid`, `filecard`).
+Use it unless the user names another style. Do not show a menu first. Read [its DNA](references/dna/cut-and-code.md) and **look at the five picture sheets it lists** in `assets/dna-evidence/cut-and-code/`: they show the target, with timings. Then `studio --video RAW --words WORDS` writes a directed first draft in this look (behind-head words, a poster moment, a halo list, masked cuts, end card). Treat the draft as a rough: replace its guesses with the words the speaker stresses, and add what shows the idea (`pills`, `prompt`, `steps`, `grid`, `filecard`).
 
 Sound effects come only from the pack in `assets/sfx` ([sounds](references/motion/sounds.md)). Clips from motion libraries go on the video as transparent overlays ([libraries](references/motion/libraries.md)).
 

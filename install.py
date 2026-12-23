@@ -42,10 +42,11 @@ def main():
             (old / "SKILL.md").rename(old / "SKILL.old.md")
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(SRC, dest, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "originals"))
-        # The public copy carries no sounds. An update must not lose the pack this computer already has.
-        kept = dest.with_name(NAME + ".old") / "assets" / "sfx"
-        if (kept / "pack.json").is_file() and not (dest / "assets" / "sfx" / "pack.json").is_file():
-            shutil.copytree(kept, dest / "assets" / "sfx", dirs_exist_ok=True)
+        # The public copy carries no sounds or reference sheets. An update must not lose the ones this computer has.
+        for part, sign in (("assets/sfx", "pack.json"), ("assets/dna-evidence/cut-and-code", "1-type.jpg")):
+            kept = dest.with_name(NAME + ".old") / part
+            if (kept / sign).is_file() and not (dest / part / sign).is_file():
+                shutil.copytree(kept, dest / part, dirs_exist_ok=True)
         print(f"{agent:12} {dest}")
     if not a.list:
         print('\nDone. Restart your agent, then say: "Edit this video with Cut & Code".')
