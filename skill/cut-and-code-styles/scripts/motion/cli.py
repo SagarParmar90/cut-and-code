@@ -170,8 +170,6 @@ def lint_issues(a):
         if el["type"] in ("text", "stat", "title", "bars", "grid", "lower") and el.get("out") == "cut" and not el.get("why"):
             warn.append(f"{tag}: hard-cut exit without 'why' (fine on a picture cut)")
         if el.get("in") == "fade" or el.get("out") == "fade": issues.append(f"{tag}: fades are not an entrance; arrive by moving (motionmaxxing)")
-        y = el.get("y", 230 if el["type"] == "title" else 900)
-        if el["type"] in ("text", "stat", "title") and not (180 <= y <= 1540): issues.append(f"{tag}: y={y} outside safe zone 180-1540")
     cap = m.get("captions")
     if cap:
         if not cap.get("words"): issues.append("captions: no word timings (hard rule: no speech timing, no text)")
@@ -194,6 +192,10 @@ def lint_issues(a):
         if times and not faces: warn.append("face check: no face found in the sampled frames, so check face cover by eye")
     more = craft.check(m, rows[-1][1] + edit.get("tail", 0) / 24 if edit else None, rows if edit else None, faces)
     issues += more[0]; warn += more[1]
+    from motion import zones
+    try:  # the drawing itself is measured, by the same function as the final gate
+        with zones.stage(m, Path(a.motion).parent) as tab: issues += [f"safe zone: {x}" for x in zones.safe(tab, m)]
+    except Exception as e: warn.append(f"safe zone: not measured, because the graphics could not be drawn ({str(e).splitlines()[0][:120] if str(e) else type(e).__name__})")
     return issues, warn
 
 
@@ -246,6 +248,7 @@ def main(argv, leave=True):
     pr = sub.add_parser("prep", help="step 1: time every word from the sound, then cut the pauses"); pr.add_argument("--video", type=Path, required=True); pr.add_argument("--words", help="optional .srt or words.json. Used for spelling only. Without it the words are written from the voice"); pr.add_argument("--out", required=True); pr.add_argument("--gap", type=float, default=.3, help="cut pauses longer than this many seconds"); pr.add_argument("--language", help="en, hi, gu ... Default: detected from the voice"); pr.add_argument("--native-script", action="store_true", help="keep Hindi in Devanagari instead of Latin letters")
     sb = sub.add_parser("storyboard", help="step 2: plan every scene before any layer is made"); sb.add_argument("--words", required=True); sb.add_argument("--joins"); sb.add_argument("--out", required=True); sb.add_argument("--length", type=float, help="seconds of the clean video"); sb.add_argument("--share", type=float, default=.5, help="part of the reel that is pure motion graphics")
     sy = sub.add_parser("sync", help="listen to the built reel and compare it with the captions"); sy.add_argument("project")
+    qc = sub.add_parser("qc", help="the last gate: eight checks on the finished file, one report"); qc.add_argument("project"); qc.add_argument("--video", help="default: the newest final export"); qc.add_argument("--preview", action="store_true", help="check the newest preview instead; its size is not checked"); qc.add_argument("--language", help="en, hi, gu ... Default: detected from the voice")
     e = sub.add_parser("editor"); e.add_argument("project"); e.add_argument("--motion", required=True); e.add_argument("--port", type=int, default=0); e.add_argument("--no-open", action="store_true")
     so = sub.add_parser("sounds", help="list the sound pack, or rebuild it from the owner's library"); so.add_argument("--build", help="cuts.json: which part of which file becomes which kind"); so.add_argument("--library", help="folder the cuts are taken from (read only)")
     nt = sub.add_parser("note", help="write one line to the Studio activity log, so the user sees what you are doing"); nt.add_argument("project"); nt.add_argument("text"); nt.add_argument("--by", default="Agent"); nt.add_argument("--at", type=float, help="reel time in seconds this is about")
@@ -291,6 +294,10 @@ def main(argv, leave=True):
     if a.cmd == "sync":
         from motion import prep
         r = prep.check(st.base); print(json.dumps(r, indent=1, ensure_ascii=False)); sys.exit(0 if r["ok"] else 1)
+    if a.cmd == "qc":
+        from motion import qc
+        st.check((st.base / "project.json").is_file(), f"No project at {st.base}")
+        sys.exit(qc.run(st.base, a.video, a.preview, a.language))
     if a.cmd == "layer": return layer(a, st)
     if a.cmd == "render":
         if a.sfx_peak is not None:

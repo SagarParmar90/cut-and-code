@@ -55,7 +55,7 @@ Fonts: Strong, Poster, Book, Italic, SerifItalic, Syne, Grotesk. Hindi and Gujar
 1. An element starts on the spoken word it belongs to, within 0.08 s.
 2. Something on screen changes at least every 3 to 5 s, and about half the reel is pure motion graphics.
 3. Nothing covers the face. Captions and graphics never share a height: keep 160 px between them.
-4. Text stays between y 180 and y 1540. One idea on screen at a time.
+4. Text stays between y 220 and y 1520 (the platform header and buttons cover the rest); a word behind the head may start at y 180. One idea on screen at a time.
 5. One accent colour. One loud moment per beat. `hero` holds only the words the speaker stresses.
 6. Every element carries `why`: the spoken idea it shows. If you cannot write it, delete the element.
 7. Numbers, names and claims come only from the transcript.
