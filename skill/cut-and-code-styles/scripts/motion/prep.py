@@ -50,12 +50,13 @@ def speech(x):
 ROMAN_PROMPT = "Aaj hum baat karenge ki kaise ek reel edit karte hain. Yeh bahut easy hai, bas ek tool chahiye."
 
 
-def hear(x, language=None, script="roman"):
+def hear(x, language=None, script="roman", found=None):
     """Words with times from the sound itself (Whisper, on this computer, no subtitle file needed).
 
     language: None/"auto" lets the model detect it ("en", "hi", "gu" ... forces it).
     script:   "roman" (default) asks for Hindi / Hinglish in Latin letters, the way it is usually typed on a reel;
               "native" keeps Devanagari for Hindi.
+    found:    a dict that receives the language that was heard.
     """
     if not importlib.util.find_spec("faster_whisper"):
         print("Cut & Code setup: adding the word timer (once)", file=sys.stderr, flush=True)
@@ -81,6 +82,7 @@ def hear(x, language=None, script="roman"):
         elif language is None: opts["language"] = lang
     segs, info = model.transcribe(audio16, **opts)
     words = [{"w": w.word.strip(), "s": float(w.start), "e": float(w.end)} for s in segs for w in s.words if norm(w.word)]
+    if found is not None: found["language"] = info.language
     print(f"Heard {len(words)} words, language {info.language}", file=sys.stderr, flush=True)
     return words
 
@@ -217,12 +219,13 @@ def prepare(video, script, out, gap=.3, language=None, roman=True):
     return report
 
 
-def check(project):
+def check(project, language=None):
     """Listen to the finished reel and compare it with the caption times."""
     m = json.loads((project / "motion.json").read_text(encoding="utf-8")); caps = (m.get("captions") or {}).get("words") or []
     if not caps: raise ValueError("This reel has no captions to check.")
-    x = audio(project / "source.mp4"); runs = speech(x); heard = settle(hear(x), runs, x); _, _, match, off = marry(caps, heard)
+    x = audio(project / "source.mp4"); runs = speech(x); found = {}; heard = settle(hear(x, language, found=found), runs, x); _, _, match, off = marry(caps, heard)
     quiet = [w for w in caps if runs and not any(a - .08 <= w["s"] < b for a, b in runs)]
     r = {**drift(off), "words_matched": round(match, 2), "captions_over_silence": [f"{w['w']} {w['s']:.2f}s" for w in quiet]}
+    r["language"] = found.get("language")
     r["ok"] = r["median"] <= .08 and r["within_0.15s"] >= .9 and len(quiet) <= len(caps) * .03
     return r

@@ -84,7 +84,7 @@ Full guide: [docs/GUIDE.md](docs/GUIDE.md).
 4. **Art-direct** `edit.json` against the style DNA.
 5. **Motion pass** with `motion plan`, then tweak `motion.json`.
 6. **Lint**: `dna lint` and `motion lint` must pass.
-7. **Preview, approve, export**: `motion board`, `motion render`, `motion editor`, final render with `--approved-revision`.
+7. **Preview, approve, export**: `motion board`, `motion render`, `motion editor`, final render with `--approved-revision`, then `motion qc` on the finished file.
 
 ## Repo layout
 ```
