@@ -2,7 +2,7 @@
 
 ## Runtime
 
-Use a local shell, Python 3.10 to 3.12, FFmpeg with libx264, and ffprobe. For browser review use recent Chrome. The basic editor, manual render and JSON commands require only Python's standard library plus FFmpeg. Build and analyze use the dependencies in scripts/requirements.txt. Automated previews and exports use Playwright. From the project directory, with CC set to the absolute path to scripts/cc.py, use a virtual environment if needed.
+Use a local shell, Python 3.10 or newer (tested on 3.10 to 3.13), FFmpeg with libx264, and ffprobe. For browser review use recent Chrome. The basic editor, manual render and JSON commands require only Python's standard library plus FFmpeg. Build and analyze use the dependencies in scripts/requirements.txt. Automated previews and exports use Playwright. From the project directory, with CC set to the absolute path to scripts/cc.py, use a virtual environment if needed.
 
 ```sh
 python3 -m venv .venv
@@ -17,11 +17,11 @@ If a local Chrome or Chromium executable is unavailable, install Playwright's Ch
 
 The normal workflow is start, directed recipe, build, verify and preview. The local Whisper.cpp executable and an existing model are optional. Set CUT_AND_CODE_WHISPER and CUT_AND_CODE_WHISPER_MODEL to override detection. The default uses whisper-cli on PATH and the model configured in ~/.content-creator-os/config.json if present. Pass --skip-transcript when doing your own local listening. The older new command below is a separate rough-draft route.
 
-The full skill includes eight private reference clips in assets/originals for offline viewing. Never redistribute them without permission. Portable handoffs intentionally omit the gallery and reference clips. They keep all eight profiles, the saved selection and editable layers. In a handoff set SKILL to the folder containing AGENTS.md.
+If this build includes reference clips (assets/originals), they are private and for offline viewing: never redistribute them without permission. If it does not, the DNA files keep their measurements. Portable handoffs intentionally omit the gallery and reference clips. They keep all eight profiles, the saved selection and editable layers. In a handoff set SKILL to the folder containing AGENTS.md.
 
 ## Input options
 
-- For rough assembly try `python3 "$CC" new rough --video take.mp4 --trim --transcribe small`. Requires optional local Whisper CLI and a cached model or permission to download weights. For multilingual speech keep auto-detection unless a specific language was requested. With no Whisper use timestamped listening and author the JSON directly.
+- For rough assembly try `python3 "$CC" new rough --video take.mp4 --trim --transcribe small`. Requires optional local Whisper CLI and a cached model or permission to download weights. For multilingual speech keep auto-detection unless a specific language was requested. With no Whisper CLI, use the bundled speech model (`motion prep` writes the words and their times); otherwise stop. Never invent timings.
 - For a supplied script or SRT use `python3 "$CC" new rough --video take.mp4 --script lines.srt`. SRT cue starts must match the processed video. Plain text uses weighted line durations. Review for sync. Basic new uses a centered portrait crop and optional silence shortening. It creates a simple caption draft. Use build for the art-directed edit.
 - Keep new and build inputs local. Build accepts one talking-head video. Concatenate separate takes with consistent framing and sound first if needed. Keep render media, raw and reference in different locations.
 - For a quick smoke test use `python3 "$CC" new demo` then `python3 "$CC" preview demo`. This synthetic demo does not use private footage.

@@ -2,7 +2,7 @@
 
 One folder, `cut-and-code-styles`, works in every agent below. It carries the look, the picture sheets, the fonts, the logo and the copyright-free sound effects, so you need nothing else from the owner.
 
-**You need:** Python 3.10 or newer and internet the first time. You do **not** need a subtitle file: the skill listens to the voice, writes the words and times every one of them. English, Hindi and Hinglish work.
+**You need:** Python 3.10 or newer (tested on 3.10 to 3.13; setup warns above that) and internet the first time. You do **not** need a subtitle file: the skill listens to the voice, writes the words and times every one of them. English, Hindi and Hinglish work.
 
 ## The one-command install (Mac, Windows, Linux)
 

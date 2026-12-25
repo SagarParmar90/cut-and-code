@@ -3,7 +3,7 @@
 Derived from frame-by-frame review of the 8 reference clips (contact sheets at every detected cut, full-res stills, audio energy analysis). Per-style specifics live in `<style-id>.md` and `<style-id>.json`.
 
 ## The five rules that separate pro edits from template edits
-1. **Text follows the voice, never the timeline.** Every text layer appears on the first frame of the spoken word it represents (±2 frames, never late). Without word timestamps do NOT invent captions: get a transcript first (`dna-plan --words`). Reference clips reveal words one by one, so the text *is* the speech rhythm.
+1. **Text follows the voice, never the timeline.** Every text layer appears on the first frame of the spoken word it represents (±2 frames, never late). Word times come from `motion prep` (the voice), never from guesses. Reference clips reveal words one by one, so the text *is* the speech rhythm.
 2. **One idea per screen.** Max 1 hero element + 1 support element. A shot that needs 3 things gets split into 3 shots.
 3. **Every motion has a reason.** Shapes grow because a quantity grows, circles converge because two ideas merge, a card slides in because a new source is introduced, a zoom punches in because the speaker stresses a word. If no reason, use Still.
 4. **Breathe.** After every dense graphic beat (≥3 layers or a card), return to clean footage for ≥1 shot. Reference edits alternate dense / clean.
@@ -26,8 +26,16 @@ Derived from frame-by-frame review of the 8 reference clips (contact sheets at e
 - Only use supplied or clearly-licensed footage. If no B-roll exists, use a typographic card or UI mock built from the speaker's words instead of invented imagery.
 
 ## Cuts
-- Cut on the consonant of the stressed word, not on silence. Jump cuts on the same shot alternate scale: 100% → 108% → 100% → 115% (never the same scale twice in a row).
-- Remove breaths/pauses >0.25 s except the deliberate pause before a conclusion.
+- **Sound and picture cut separately.** Sound: the edit point sits in the silence immediately before the stressed consonant, so no syllable is clipped. Picture: the cut, card or scale change lands on the consonant itself. In `edit.json`, start the new shot on the consonant's frame with no gap in `frames` (a gap cuts the sound too), or put a `punch-in` with `at` on it. Jump cuts on the same shot alternate scale: 100% → 108% → 100% → 115% (never the same scale twice in a row).
+- **Pauses are shortened, not erased**, and shorter breaths stay whole. Each stage has its own threshold:
+
+  | Stage | Shortens a pause of | Silence left at the join |
+  |---|---|---|
+  | `motion prep` (every edit, first) | 0.3 s or more (`--gap`) | up to 0.16 s |
+  | `dna plan` (the 8 other styles, after prep) | over 0.6 s (`--tighten`) | 0.16 s |
+  | `motion roughcut` (older route, instead of prep) | 0.4 s or more (`--gap`) | 0.24 s (`--pad` 0.12 each side) |
+
+  After prep the 0.6 s stage rarely finds anything left to cut, so 0.3 s is the number that decides the pace. No stage can tell a deliberate pause before a conclusion from dead air: read `prep/cuts.md`, and if one was lost, run prep again with a higher `--gap`.
 
 ## SFX (what the references actually do)
 Direct isolation of SFX from the mixed track is not possible without stem separation (not run; footage must stay local). Cue types below are **inferred** from transient position (≈40% of card/B-roll entries in Violet, Cobalt and Portfolio carry a 5–10 kHz swish within ±120 ms), picture logic, and the old profiles' REA effect estimates. Treat as strong convention, not ground truth.

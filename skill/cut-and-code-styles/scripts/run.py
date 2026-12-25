@@ -1,4 +1,4 @@
-"""One entry point for every coding agent and every OS. Needs only Python 3.10+.
+"""One entry point for every coding agent and every OS. Needs only Python 3.10 or newer (tested on 3.10 to 3.13).
 
   python3 run.py <any cc.py command>     e.g. doctor, studio, motion render reel --motion ...
   python3 run.py setup                   install everything now, including the speech model (about 460 MB), so later runs work offline
@@ -38,6 +38,7 @@ def newest_compatible():
     for v in ("3.13", "3.12", "3.11", "3.10"):
         found = shutil.which("python" + v)
         if found: return found
+    say(f"this is Python {sys.version.split()[0]}. Cut & Code is tested on 3.10 to 3.13. Setup will try anyway; if it fails, install Python 3.13 and run it again")
     return sys.executable
 
 
@@ -86,7 +87,7 @@ def ensure():
 
 if __name__ == "__main__":
     if sys.version_info < (3, 10):
-        sys.exit("Cut & Code needs Python 3.10 or newer. This is " + sys.version.split()[0])
+        sys.exit("Cut & Code needs Python 3.10 or newer (tested on 3.10 to 3.13). This is " + sys.version.split()[0])
     try:
         interpreter = ensure()
     except (OSError, sp.CalledProcessError) as e:

@@ -1,7 +1,7 @@
 interface:
-  display_name: "Cut & Code · 8 Styles"
-  short_description: "Choose a built-in look for your raw video"
-  default_prompt: "Use $cut-and-code-styles to show me the eight built-in styles and edit my raw video in the one I select."
+  display_name: "Cut & Code · Reel Editor"
+  short_description: "House-look reels from raw video, plus 8 other styles"
+  default_prompt: "Use $cut-and-code-styles to edit my raw video in the Cut & Code house look."
   icon_small: "./assets/icon.svg"
   icon_large: "./assets/icon.svg"
 policy:

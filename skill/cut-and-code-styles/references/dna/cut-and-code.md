@@ -46,7 +46,7 @@ On speaker scenes keep the title bar off the hair (below the captions), and use 
 
 Pictures for full-frame scenes: `equal` (X is Y), `crowd` (everybody becomes the same), `absorb` (many things go into one), `bell` (what is usual), `rank` (who goes first, who is left), `sheet` (a page, stamped), `prompt`, `steps`, `bars`, `stat`.
 
-A new picture every 2 to 3 seconds. Alternate loud (giant, field) and calm (halo, card). Never two loud devices in a row, never more than three flashes in one second (lint refuses it: photosensitive viewers).
+Reference pace: a new picture every 2 to 3 seconds, never more than 5 s without a change. Alternate loud (giant, field) and calm (halo, card). Never two loud devices in a row, never more than three flashes in one second (lint refuses it: photosensitive viewers).
 
 ## Sound
 Only the owner's own library, through `assets/sfx`. See [sounds](../motion/sounds.md). Whooshes peak on the movement, not at its start.

@@ -6,7 +6,7 @@
   python3 install.py --no-setup      copy only; the first edit will install the packages then
   python3 install.py --no-model      skip the speech model download (about 460 MB, fetched on first use instead)
 
-Needs only Python 3.10 or newer. On Windows type `py -3 install.py`.
+Needs only Python 3.10 or newer (tested on 3.10 to 3.13). On Windows type `py -3 install.py`.
 """
 import argparse, shutil, subprocess as sp, sys
 from pathlib import Path
@@ -41,7 +41,7 @@ def main():
     p.add_argument("--no-setup", action="store_true")
     p.add_argument("--no-model", action="store_true")
     a = p.parse_args()
-    if sys.version_info < (3, 10): sys.exit("Cut & Code needs Python 3.10 or newer. This is " + sys.version.split()[0])
+    if sys.version_info < (3, 10): sys.exit("Cut & Code needs Python 3.10 or newer (tested on 3.10 to 3.13). This is " + sys.version.split()[0])
     if a.project: roots = PROJECT
     else:
         want = list(TARGETS) if a.agent == "all" else [k for k, (seen, _) in TARGETS.items() if seen.exists()] if a.agent == "auto" else a.agent.split(",")
