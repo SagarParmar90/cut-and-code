@@ -102,6 +102,10 @@ class BrokenFiles(unittest.TestCase):
             with self.subTest(name):
                 r = self.qc(motion={**self.motion, "elements": [{**TEXT, **change}]}, face=(900.0, 300.0, 60.0, 80.0)); self.only("Safe zones", r); self.assertIn(edge + " edge", r["Safe zones"][1])
 
+    def test_end_card_and_sliding_rows_are_no_false_alarm(self):
+        els = [{"type": "rank", "t": [1, 6], "y": 700, "items": [{"label": "First", "at": 1.2}, {"label": "Second", "at": 2.4}]}, {"type": "endcard", "t": [7, 9], "line": "Automation win"}]
+        r = self.qc(motion={**self.motion, "elements": els}, face=(900.0, 300.0, 60.0, 80.0)); self.assertEqual(r["Safe zones"][0], "PASS", r["Safe zones"][1])
+
     def test_a_card_over_the_face_and_one_behind_it(self):
         card = {"type": "prompt", "t": [1, 4], "x": 120, "y": 400, "w": 840, "h": 340, "title": "prompt", "lines": [{"text": "over the face", "at": 1.3, "cps": 16}]}
         self.only("Face coverage", self.qc(motion={**self.motion, "elements": [card]}))

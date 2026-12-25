@@ -10,9 +10,10 @@ from pathlib import Path
 TOP, REAR_TOP, BOTTOM, SIDE = 220, 180, 1520, 40   # y of the platform header, of words behind the head, of the buttons; side margin
 SLACK = 2                                          # px, for soft edges
 FAINT = 13                                         # alpha (of 255) below which a shadow is not visible
+ROW = 7 / 24                                       # s a row of a list takes to arrive (it slides in, and overshoots a little)
 STEP = 1 / 8                                       # seconds between two measurements
-# elements that carry words. Full-frame grounds, looks, light and B-roll may fill the frame.
-WORDS = {"text", "title", "stat", "lower", "tag", "pills", "steps", "prompt", "filecard", "rank", "equal", "absorb", "sheet", "giant", "bell", "endcard"}
+# elements that carry words. Full-frame grounds, looks, light, B-roll and the end card may fill the frame.
+WORDS = {"text", "title", "stat", "lower", "tag", "pills", "steps", "prompt", "filecard", "rank", "equal", "absorb", "sheet", "giant", "bell"}
 NOT_A_COVER = {"wipe", "glow", "look", "cutzoom"}  # light and transitions pass over a face, they do not hide it
 
 JS_BOX = """async ({jobs, faint}) => {
@@ -64,7 +65,9 @@ def safe(tab, motion):
         if e["type"] not in WORDS: continue
         a, b = e["t"][0] + e.get("inDur", 10 / 24) / 2, e["t"][1] - e.get("outDur", 8 / 24) / 2
         said = e.get("text") or e.get("title") or e.get("word") or e.get("label") or ""
-        jobs.append({"el": i, "times": span(a, b) if b > a else [round(sum(e["t"]) / 2, 4)]})
+        own = e["at"] if isinstance(e.get("at"), list) else [x["at"] for x in e.get("items") or [] if isinstance(x, dict) and x.get("at") is not None]
+        times = span(a, b) if b > a else [round(sum(e["t"]) / 2, 4)]
+        jobs.append({"el": i, "times": [t for t in times if not any(0 <= t - x < ROW for x in own)] or times[-1:]})  # rows slide in one by one
         names.append((f"element {i + 1} ({e['type']}{' ' + repr(str(said)[:24]) if said else ''})", bool(e.get("behind"))))
     cap = motion.get("captions") or {}
     if cap.get("words"):
