@@ -202,24 +202,16 @@ class Layers(Case):
 
 
 class Build(Case):
-    def test_studio_project_from_a_chat_plan(self):
-        """Edit that runs past the file, a speaker card, and Studio serving only with its token."""
+    def test_draft_project_from_a_chat_plan(self):
+        """Edit that runs past the file, a speaker card, and a preview MP4."""
         sp.check_call(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=540x960:r=24:d=2", "-f", "lavfi", "-i", "sine=d=2", "-shortest", str(self.d / "raw.mp4")])
         plan = {"edit": {"shots": [{"frames": [0, 24]}, {"frames": [24, 52], "layout": {"card": [60, 250, 960, 600]}}]}, "motion": {"elements": []}}
         (self.d / "plan.json").write_text(json.dumps(plan)); self.words(timed(["one", "two", "three"]))
-        p = sp.Popen([sys.executable, str(ROOT / "scripts" / "cc.py"), "studio", "--video", "raw.mp4", "--words", "w.json", "--plan", "plan.json", "--name", "t", "--no-open"], cwd=self.d, stdout=sp.PIPE, stderr=sp.PIPE, text=True)
-        try:
-            url = next((json.loads(l)["editor"] for l in p.stdout if l.startswith('{"editor"')), None)
-            self.assertIsNotNone(url, "Studio did not start")
-            from urllib.request import urlopen
-            from urllib.error import HTTPError
-            data = json.load(urlopen(url.replace("/?", "/motion?")))
-            self.assertEqual(len(data["motion"]["captions"]["words"]), 3)
-            self.assertAlmostEqual(data["duration"], 52 / 24, 2)
-            with self.assertRaises(HTTPError):
-                urlopen(re.sub(r"k=.*", "k=wrong", url))
-        finally:
-            p.terminate(); p.communicate()
+        r = sp.run([sys.executable, str(ROOT / "scripts" / "cc.py"), "draft", "--video", "raw.mp4", "--words", "w.json", "--plan", "plan.json", "--name", "t"], cwd=self.d, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        data = json.loads((self.d / "work" / "t" / "motion.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(data["captions"]["words"]), 3)
+        self.assertTrue(list((self.d / "work" / "t").glob("*.mp4")))
 
 
 if __name__ == "__main__":

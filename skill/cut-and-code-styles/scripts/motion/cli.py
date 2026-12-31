@@ -1,4 +1,4 @@
-"""cc.py motion <reframe|plan|lint|render|editor> — the motion pass (see references/motion/README.md)."""
+"""cc.py motion <reframe|plan|lint|render> — the motion pass (see references/motion/README.md)."""
 import argparse, json, re, sys
 from pathlib import Path
 
@@ -198,7 +198,7 @@ def lint_issues(a):
 
 
 def layer(a, st):
-    from motion import craft, editor
+    from motion import craft, layers as editor
     path = Path(a.motion) if a.motion else st.base / "motion.json"; st.check(path.is_file(), f"No plan at {path}")
     names = lambda m: [f"{i + 1}. {e['type']} {e['t'][0]:.2f} to {e['t'][1]:.2f} s  {e.get('text') or e.get('title') or e.get('name') or ''}" for i, e in enumerate(m.get("elements", []))]
     if a.do == "list": return print("\n".join(names(json.loads(path.read_text(encoding="utf-8")))) or "No layers yet")
@@ -246,10 +246,9 @@ def main(argv, leave=True):
     pr = sub.add_parser("prep", help="step 1: time every word from the sound, then cut the pauses"); pr.add_argument("--video", type=Path, required=True); pr.add_argument("--words", help="optional .srt or words.json. Used for spelling only. Without it the words are written from the voice"); pr.add_argument("--out", required=True); pr.add_argument("--gap", type=float, default=.3, help="cut pauses longer than this many seconds"); pr.add_argument("--language", help="en, hi, gu ... Default: detected from the voice"); pr.add_argument("--native-script", action="store_true", help="keep Hindi in Devanagari instead of Latin letters")
     sb = sub.add_parser("storyboard", help="step 2: plan every scene before any layer is made"); sb.add_argument("--words", required=True); sb.add_argument("--joins"); sb.add_argument("--out", required=True); sb.add_argument("--length", type=float, help="seconds of the clean video"); sb.add_argument("--share", type=float, default=.5, help="part of the reel that is pure motion graphics")
     sy = sub.add_parser("sync", help="listen to the built reel and compare it with the captions"); sy.add_argument("project")
-    e = sub.add_parser("editor"); e.add_argument("project"); e.add_argument("--motion", required=True); e.add_argument("--port", type=int, default=0); e.add_argument("--no-open", action="store_true")
     so = sub.add_parser("sounds", help="list the sound pack, or rebuild it from the owner's library"); so.add_argument("--build", help="cuts.json: which part of which file becomes which kind"); so.add_argument("--library", help="folder the cuts are taken from (read only)")
-    nt = sub.add_parser("note", help="write one line to the Studio activity log, so the user sees what you are doing"); nt.add_argument("project"); nt.add_argument("text"); nt.add_argument("--by", default="Agent"); nt.add_argument("--at", type=float, help="reel time in seconds this is about")
-    ly = sub.add_parser("layer", help="add, change or remove ONE layer, so the user watches it happen in the Studio")
+    nt = sub.add_parser("note", help="write one line to the project's activity log, so there is a record of what you did"); nt.add_argument("project"); nt.add_argument("text"); nt.add_argument("--by", default="Agent"); nt.add_argument("--at", type=float, help="reel time in seconds this is about")
+    ly = sub.add_parser("layer", help="add, change or remove ONE layer, safely, even with several agents at once")
     ly.add_argument("project"); ly.add_argument("do", choices=["add", "set", "remove", "list"]); ly.add_argument("rest", nargs="*", help="add JSON | set NUMBER JSON | remove NUMBER. JSON may be a file name, or - for standard input")
     ly.add_argument("--by", default="Agent"); ly.add_argument("--motion", help="default: work/PROJECT/motion.json")
     a = p.parse_args(argv)
@@ -285,7 +284,7 @@ def main(argv, leave=True):
     st.check(re.fullmatch("[a-zA-Z0-9_-]+", a.project), "Use a simple project name")
     st.base = st.WORK / a.project
     if a.cmd == "note":
-        from motion import editor
+        from motion import layers as editor
         st.check((st.base / "project.json").is_file(), f"No project at {st.base}")
         return editor.note(st.base, a.by, a.text, a.at)
     if a.cmd == "sync":
@@ -301,6 +300,3 @@ def main(argv, leave=True):
     if a.cmd == "board":
         from motion import render as R
         return R.board(st.base, a.motion, a.out, [float(x) for x in a.at.split(",")] if a.at else None, a.tile)
-    if a.cmd == "editor":
-        from motion import editor
-        return editor.serve(st.base, Path(a.motion).resolve(), a.port, not a.no_open)

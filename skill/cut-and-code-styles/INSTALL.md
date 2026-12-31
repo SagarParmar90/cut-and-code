@@ -29,12 +29,12 @@ Doing it by hand is also fine: copy the folder to the place in the table, then r
 
 Open the agent in the folder that holds your video and say:
 
-> Edit raw.mp4 with Cut & Code. Open the Studio first so I can watch.
+> Edit raw.mp4 with Cut & Code. Show me a preview.
 
 Add `raw.srt` only if you have one and trust its spelling. Say "in Hindi" or "in Hinglish" if the voice is not English; Hindi is written in Latin letters unless you ask for Devanagari. Or run it yourself:
 
 ```
-python3 ~/.claude/skills/cut-and-code-styles/scripts/run.py studio --video raw.mp4
+python3 ~/.claude/skills/cut-and-code-styles/scripts/run.py draft --video raw.mp4
 ```
 
 (`--language hi` forces a language, `--native-script` keeps Hindi in Devanagari, `--words raw.srt` supplies spelling.)
@@ -42,7 +42,7 @@ python3 ~/.claude/skills/cut-and-code-styles/scripts/run.py studio --video raw.m
 ## Per agent
 
 ### Claude (Claude Code, the Claude desktop app's Code tab)
-Install as above, restart, and ask. Claude runs commands on your computer, so it does the whole job: cut, storyboard, Studio, render.
+Install as above, restart, and ask. Claude runs commands on your computer, so it does the whole job: cut, storyboard, preview, render.
 Claude in a plain chat (claude.ai or the desktop Chat tab) can take `cut-and-code-styles.zip` as a skill (Settings, Skills, upload), but a chat cannot see your video files. Use it to write the plan, as in [web-chat](references/web-chat.md), and render on your computer.
 
 ### Antigravity
@@ -52,7 +52,7 @@ Install as above, or put the folder in `<project>/.agents/skills/`. Open the pro
 ChatGPT in the browser or phone cannot run commands or touch your files, so it can only **write the edit plan**; your computer renders it:
 1. On your computer run `python3 cut-and-code-styles/scripts/run.py motion prep --video raw.mp4 --out prep`. It writes `prep/words.json` from the voice. No subtitle file needed.
 2. In ChatGPT attach `references/web-chat.md` and `prep/words.json` and say "follow this file and give me the plan".
-3. Save its reply as `plan.json` and run `python3 cut-and-code-styles/scripts/run.py studio --video raw.mp4 --plan plan.json`.
+3. Save its reply as `plan.json` and run `python3 cut-and-code-styles/scripts/run.py draft --video raw.mp4 --plan plan.json`.
 
 ChatGPT's coding agent (Codex app or CLI) runs commands, so it works like Claude Code: install into `~/.agents/skills/` and ask.
 

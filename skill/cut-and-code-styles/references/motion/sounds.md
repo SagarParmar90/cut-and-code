@@ -21,7 +21,7 @@ Set `"sfx": "kind"` on an element to change its sound, `"sfx": false` to silence
 ## How loud
 One number sets it: how loud the loudest effect may get in the finished file, in dBFS. The voice is levelled to -14 LUFS first, so the number means the same in every reel.
 - **For every reel:** `PEAK` at the top of `scripts/motion/sfx.py`.
-- **For one reel:** `"sfxPeak": -28` in motion.json, `render --sfx-peak -28`, or the `Sound effects: Level` slider in the Studio, which you can hear while it plays.
+- **For one reel:** `"sfxPeak": -28` in motion.json, `render --sfx-peak -28`.
 
 Lower is quieter: -12 is upfront, -22 sits under the voice, -45 is close to silent.
 

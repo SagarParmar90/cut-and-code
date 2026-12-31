@@ -141,7 +141,7 @@ def render(events, seconds, path, seed=11, stand_ins=True):
 
 
 def track(project_dir, motion, seconds, path, full_scale=False):
-    """The effects track of a project. `full_scale` writes it with its loudest moment at 0 dBFS, for the Studio."""
+    """The effects track of a project. `full_scale` writes it with its loudest moment at 0 dBFS, for the preview."""
     from styles import DEFAULT, expand
     ep = Path(project_dir) / "recipe.json"; edit = expand(json.loads(ep.read_text(encoding="utf-8")))[0] if ep.is_file() else None
     # the Cut & Code look only ever uses the owner's own sounds, never generated ones

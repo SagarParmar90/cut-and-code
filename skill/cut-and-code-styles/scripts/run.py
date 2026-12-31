@@ -1,6 +1,6 @@
 """One entry point for every coding agent and every OS. Needs only Python 3.10+.
 
-  python3 run.py <any cc.py command>     e.g. doctor, studio, motion render reel --motion ...
+  python3 run.py <any cc.py command>     e.g. doctor, draft, motion render reel --motion ...
   python3 run.py setup                   install everything now, including the speech model (about 460 MB), so later runs work offline
 
 The first run makes a private environment, installs the Python packages, and fetches ffmpeg or a browser only when

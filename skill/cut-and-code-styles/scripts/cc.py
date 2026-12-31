@@ -10,16 +10,6 @@ sys.dont_write_bytecode = True
 import studio as st
 
 
-def launchers(dest, command):
-    """Double-click openers for Mac, Windows and Linux. run.py installs what is missing on first use."""
-    unix = '#!/bin/bash\nset -e\ncd "$(dirname "$0")"\nexport PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"\nexport CC_WORK="$PWD/work"\nexec python3 scripts/run.py ' + command + "\n"
-    for name in ("Open-Studio.command", "open-studio.sh"):
-        (dest / name).write_text(unix, newline="\n")
-        (dest / name).chmod(0o755)
-    (dest / "Open-Studio.bat").write_text(
-        '@echo off\r\ncd /d "%~dp0"\r\nset "CC_WORK=%~dp0work"\r\nwhere py >nul 2>nul && (py -3 scripts\\run.py ' + command + ") || (python scripts\\run.py " + command + ")\r\npause\r\n", newline="")
-
-
 def prepared(video, words, name, language=None, roman=True):
     """Step 1, always: words and times from the voice, pauses out. Everything after this edits prep/clean.mp4.
     A subtitle file is optional. Without one the words are written by the speech model from the sound."""
@@ -45,11 +35,11 @@ def house_draft(name, folder):
     return [json.loads((folder / f).read_text(encoding="utf-8")) for f in ("edit.json", "motion.json")]
 
 
-def studio(video, words, plan, name, open_browser, language=None, roman=True):
-    """Raw video (plus an optional plan from any chat assistant) to an open Studio, in one step."""
+def draft(video, words, plan, name, language=None, roman=True):
+    """Raw video (plus an optional plan from any chat assistant) to a built project and a preview MP4, in one step."""
     import json
     from recipe import build
-    from motion import cli, editor
+    from motion import cli
     if video is None:
         video = Path(input("Drag your video here and press Enter: ").strip().strip("'\"").replace("\\ ", " "))
     st.check(video.is_file(), f"Video not found: {video}")
@@ -85,14 +75,15 @@ def studio(video, words, plan, name, open_browser, language=None, roman=True):
             cli.main(["matte", str(st.base / "source.mp4"), str(st.base / "matte.mp4")], leave=False)
             motion["matte"] = "matte.mp4"
         (st.base / "motion.json").write_text(json.dumps(motion, indent=1, ensure_ascii=False), encoding="utf-8")
-        (st.base / ".first-draft").touch()  # the Studio shows this draft being built, once
     else:
         print(f"Opening the existing project {name}. Use --name for a new one.", file=sys.stderr)
-    editor.serve(st.base, st.base / "motion.json", 0, open_browser)
+    from motion import render as R
+    out = R.render(st.base, st.base / "motion.json", 540, None)
+    print(st.dump({"project": name, "preview": str(out), "motion": str(st.base / "motion.json")}))
 
 
 def portable(dest, project):
-    # Package an editor workspace for other coding assistants in a fresh folder.
+    # Package a workspace for other coding assistants in a fresh folder.
     dest = dest.resolve()
     st.check(not dest.exists(), "Choose an unused handoff directory")
     src = st.HOME.parent
@@ -137,8 +128,6 @@ def portable(dest, project):
                 shutil.copytree(f, target / fname)
             elif f.is_file():
                 shutil.copy2(f, target / fname)
-        has_motion = (st.base / "motion.json").is_file()
-        launchers(dest, f'motion editor {project} --motion work/{project}/motion.json' if has_motion else f"serve {project}")
     print(dest)
 
 
@@ -150,9 +139,8 @@ def main():
         import dnaplan
         sys.argv = ["dnaplan"] + sys.argv[2:]
         return dnaplan.main()
-    commands = {"studio", "styles", "start", "analyze", "build", "preview", "render", "handoff", "doctor", "verify"}
+    commands = {"draft", "styles", "start", "analyze", "build", "preview", "render", "handoff", "doctor", "verify"}
     if len(sys.argv) > 1 and sys.argv[1] in [
-        "serve",
         "new",
         "brief",
         "inspect",
@@ -161,7 +149,7 @@ def main():
     ]:
         return st.main()
     p = argparse.ArgumentParser(
-        description="Cut & Code. Also supports new, serve, brief, inspect, direct and apply. Run any action with --help."
+        description="Cut & Code. Also supports new, brief, inspect, direct and apply. Run any action with --help."
     )
     sub = p.add_subparsers(dest="action", required=True)
     for key in sorted(commands):
@@ -175,14 +163,13 @@ def main():
             parser.add_argument("--skip-transcript", action="store_true")
         if key in ["analyze", "build", "start"]:
             parser.add_argument("--video", type=Path, required=True)
-        if key == "studio":
+        if key == "draft":
             parser.add_argument("--video", type=Path, help="Raw video. Asks when left out")
             parser.add_argument("--words", type=Path, help="optional: words.json or .srt for the spelling. Left out, the words are written from the voice")
             parser.add_argument("--language", help="en, hi, gu ... Default: detected from the voice")
             parser.add_argument("--native-script", action="store_true", help="keep Hindi in Devanagari instead of Latin letters")
             parser.add_argument("--plan", type=Path, help="JSON plan written by a chat assistant (see references/web-chat.md)")
             parser.add_argument("--name")
-            parser.add_argument("--no-open", action="store_true")
         if key in ["build", "preview", "render", "verify"]:
             parser.add_argument("project")
         if key in ["analyze", "handoff", "start"]:
@@ -206,8 +193,8 @@ def main():
             st.re.fullmatch("[a-zA-Z0-9_-]+", a.project), "Use a simple project name"
         )
         st.base = st.WORK / a.project
-    if a.action == "studio":
-        studio(a.video, a.words, a.plan, a.name, not a.no_open, a.language, not a.native_script)
+    if a.action == "draft":
+        draft(a.video, a.words, a.plan, a.name, a.language, not a.native_script)
     elif a.action == "styles":
         import styles
         print(st.dump(styles.resolve(a.choice)) if a.choice else styles.menu())
