@@ -99,7 +99,14 @@ class H(http.server.SimpleHTTPRequestHandler):
             lp = os.path.join(d, "log.txt"); st["log"] = open(lp).read()[-1500:] if os.path.exists(lp) else ""
             return self.send_json(st)
         super().do_GET()
+    def local_only(self):
+        # Block other websites (cross-origin posts, DNS rebinding) from starting agents.
+        port = self.server.server_address[1]
+        hosts = {f"localhost:{port}", f"127.0.0.1:{port}"}
+        origin = self.headers.get("Origin")
+        return self.headers.get("Host") in hosts and (origin is None or origin in {"http://" + h for h in hosts})
     def do_POST(self):
+        if not self.local_only(): return self.send_json({"error": "forbidden"}, 403)
         try:
             if self.path == "/api/capabilities":
                 return self.send_json({"transcribe": has_whisper(), "agent": bool(CLAUDE), "models": MODELS})
