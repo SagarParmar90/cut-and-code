@@ -224,7 +224,7 @@ async function pollJob(id) {
 }
 async function api(path, body) { const r = await fetch(path, { method: 'POST', body: JSON.stringify(body) }); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; }
 let CAP = { agent: false, transcribe: false, models: {} };
-api('/api/capabilities', {}).then(c => { CAP = c; say(`Server found. Claude agent: ${c.agent ? 'yes' : 'no'}. Transcription: ${c.transcribe ? 'yes' : 'no (pip install faster-whisper)'}.`); }).catch(() => {});
+api('/api/capabilities', {}).then(c => { CAP = c; say(`Server found. Claude agent: ${c.agent ? 'yes' : 'no'}. Transcription: ${c.transcribe ? 'yes' : 'no (pip install -r app/requirements.txt)'}.`); }).catch(() => {});
 
 /* ---------- right panels ---------- */
 let tab = 'Chat';

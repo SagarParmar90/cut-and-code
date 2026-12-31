@@ -111,7 +111,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             if self.path == "/api/capabilities":
                 return self.send_json({"transcribe": has_whisper(), "agent": bool(CLAUDE), "models": MODELS})
             if self.path == "/api/transcribe":
-                if not has_whisper(): return self.send_json({"error": "faster-whisper is not installed. Run: pip install faster-whisper"}, 501)
+                if not has_whisper(): return self.send_json({"error": "faster-whisper is not installed. Run: pip install -r app/requirements.txt"}, 501)
                 ext = os.path.splitext(self.headers.get("X-Filename", "a.wav"))[1] or ".wav"
                 with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as f: f.write(self.body())
                 try: return self.send_json(transcribe(f.name))
