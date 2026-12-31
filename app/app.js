@@ -11,7 +11,7 @@ const AGENTS = [
 ];
 const LAYOUTS = ['title', 'head+graphic', 'ui', 'stat', 'list', 'quote', 'end'];
 const DEFAULT = {
-  name: 'Untitled reel', script: '', fileName: '', format: '9:16', wpm: 150,
+  name: 'Untitled reel', script: '', words: [], fileName: '', format: '9:16', wpm: 150,
   brand: { fontH: 'Syne', fontB: 'Inter Tight', c1: '#d4f542', c2: '#111111', c3: '#ffffff' },
   segments: [], approved: false, stage: 0, cam: { x: 40, y: 40, z: 1 },
   audio: { music: 60, sfx: 80, voice: 100, duck: true, normalize: true },
@@ -58,9 +58,11 @@ function keyText(t) {
 }
 const MOTION = { 'title': 'Words pop in on a spring, background drifts', 'head+graphic': 'Speaker stays on screen, graphic slides in beside them', 'ui': 'UI card rises in, cursor clicks, element highlights', 'stat': 'Number counts up, bar or ring fills', 'list': 'Items stagger in every 0.4 s', 'quote': 'Quote marks scale in, line reveals word by word', 'end': 'Logo and call to action hold, soft zoom out' };
 function buildSegments() {
-  const lines = splitText(S.script), wps = S.wpm / 60; let t = 0;
+  const lines = splitText(S.script), wps = S.wpm / 60; let t = 0, wi = 0;
+  const timed = S.words && S.words.length && S.words.length >= lines.join(' ').split(/\s+/).length * .8;
   return lines.map((text, i) => {
-    const dur = Math.max(1.5, +(text.split(/\s+/).length / wps).toFixed(1));
+    const n = text.split(/\s+/).length; let dur = Math.max(1.5, +(n / wps).toFixed(1));
+    if (timed) { const a = S.words[Math.min(wi, S.words.length - 1)], b = S.words[Math.min(wi + n - 1, S.words.length - 1)]; wi += n; t = a.s; dur = Math.max(1, +(b.e - a.s).toFixed(1)); }
     const layout = pickLayout(text, i, lines.length);
     const seg = { id: 'seg' + (i + 1), n: i + 1, start: +t.toFixed(1), dur, line: text, layout, onscreen: keyText(text), motion: MOTION[layout], talkingHead: layout === 'head+graphic' };
     t += dur; return seg;
@@ -163,7 +165,18 @@ async function runAgents() {
   say(S.fileName ? `Using your pasted script. I can't transcribe "${S.fileName}" in the browser yet, so timings come from words per minute (${S.wpm}).` : `Using your pasted script, timed at ${S.wpm} words per minute.`);
   setAgent('transcriber', 'done'); hideCursor(tr); setStage(1);
   setAgent('segmenter', 'working'); status('Segmenter: splitting into beats'); await sleep(400);
-  const segs = buildSegments(); setAgent('segmenter', 'done');
+  let segs = null, real = false;
+  if (CAP.agent) {
+    try {
+      status('Segmenter: asking Claude (' + CAP.models.plan + ')');
+      const r = await api('/api/agent', { role: 'segmenter', input: S.script + (S.words.length ? '\n\nWORD TIMES: ' + JSON.stringify(S.words) : '') });
+      segs = r.segments.map((g, i) => ({ id: 'seg' + (i + 1), n: i + 1, start: +g.start || 0, dur: +g.dur || 2, line: g.line, layout: LAYOUTS.includes(g.layout) ? g.layout : 'head+graphic', onscreen: g.onscreen || keyText(g.line), motion: g.motion || MOTION[g.layout] || '', talkingHead: !!g.talkingHead }));
+      real = true;
+    } catch (e) { say('Claude segmenter failed (' + e.message + '). Using the built-in splitter instead.'); }
+  }
+  if (!segs) segs = buildSegments();
+  say(real ? 'Segments written by Claude.' : 'Segments made by the built-in splitter (no Claude call).');
+  setAgent('segmenter', 'done');
   setAgent('storyboarder', 'working'); status('Storyboarder: sketching cards');
   for (let i = 0; i < segs.length; i++) {
     S.segments.push(segs[i]); renderCards(); S.segments[i].pos = pos(i);
@@ -172,6 +185,7 @@ async function runAgents() {
     if (i === 0) $('#zFit').click();
   }
   hideCursor(sb); setAgent('storyboarder', 'done'); setStage(2); $('#zFit').click();
+  if (real) { try { const rv = await api('/api/agent', { role: 'reviewer', input: JSON.stringify(S.segments.map(({ n, start, dur, line, layout }) => ({ n, start, dur, line, layout }))) }); say('Reviewer notes:\n' + [...rv.issues, ...rv.suggestions].map(x => '- ' + x).join('\n')); } catch (e) { say('Reviewer skipped: ' + e.message); } }
   setAgent('brand', 'working'); status('Brand Guard: checking'); await moveTo(br, 300, -10);
   const notes = brandCheck(); say(`Storyboard ready: ${segs.length} segments, about ${(segs.at(-1).start + segs.at(-1).dur).toFixed(0)} s.\nBrand check: ${notes}\nEdit any card, then press Approve storyboard.`);
   hideCursor(br); setAgent('brand', 'done'); busy = false; $('#btnRun').disabled = false; setStage(2); status('Review the storyboard, then approve');
@@ -188,12 +202,29 @@ async function build() {
   for (let i = 0; i < S.segments.length; i++) { const [x, y] = cardPt(i); await moveTo(mo, x, y); status(`Motion Builder: segment ${i + 1} of ${S.segments.length}`); }
   hideCursor(mo); setAgent('motion', 'done'); setStage(5);
   setAgent('editor', 'working'); status('Editor: audio, grade, captions'); await moveTo(ed, 40, -10); await sleep(600); hideCursor(ed); setAgent('editor', 'done');
-  const spec = exportSpec(); const url = URL.createObjectURL(new Blob([JSON.stringify(spec, null, 2)], { type: 'application/json' }));
-  setStage(6); busy = false;
-  say('Build spec is ready (storyboard, brand, audio, grade, text, captions). The real render is done by the coding agent (Opus 5.6) from this file; that hand-off is not wired in yet, so no video was produced here.\n');
-  const a = document.createElement('a'); a.href = url; a.download = 'cut-and-code-spec.json'; a.click(); status('Spec exported');
+  const spec = exportSpec(); setStage(6); busy = false;
+  try {
+    const j = await api('/api/handoff', spec); say(j.state === 'needs-agent' ? j.note : `Render job ${j.id} started with the render agent.`);
+    status('Spec saved in app/jobs/' + j.id);
+    if (j.state !== 'needs-agent') pollJob(j.id);
+  } catch (e) {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(spec, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'cut-and-code-spec.json'; a.click();
+    say('No local server, so I downloaded cut-and-code-spec.json instead. Give it to your coding agent to render.'); status('Spec exported');
+  }
 }
 function exportSpec() { const { name, format, wpm, brand, segments, audio, grade, text, captions } = S; return { version: 1, name, format, wpm, brand, audio, grade, text, captions, segments: segments.map(({ n, start, dur, line, layout, onscreen, motion, talkingHead }) => ({ n, start, dur, line, layout, onscreen, motion, talkingHead })) }; }
+
+async function pollJob(id) {
+  for (;;) {
+    await sleep(4000); let j; try { j = await (await fetch('/api/job/' + id)).json(); } catch { return; }
+    status('Render job: ' + j.state);
+    if (['done', 'failed'].includes(j.state)) { say(j.state === 'done' ? `Render finished: app/jobs/${id}/output/final.mp4` : `Render failed. ${j.note}\n${j.log.slice(-400)}`); return; }
+  }
+}
+async function api(path, body) { const r = await fetch(path, { method: 'POST', body: JSON.stringify(body) }); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; }
+let CAP = { agent: false, transcribe: false, models: {} };
+api('/api/capabilities', {}).then(c => { CAP = c; say(`Server found. Claude agent: ${c.agent ? 'yes' : 'no'}. Transcription: ${c.transcribe ? 'yes' : 'no (pip install faster-whisper)'}.`); }).catch(() => {});
 
 /* ---------- right panels ---------- */
 let tab = 'Chat';
@@ -234,11 +265,20 @@ function chat(v) {
 
 /* ---------- wiring ---------- */
 $('#script').value = S.script; $('#projName').textContent = S.name; $('#wpm').value = S.wpm; $('#format').value = S.format;
-$('#script').oninput = e => { S.script = e.target.value; save(); };
+$('#script').oninput = e => { S.script = e.target.value; S.words = []; save(); };
 $('#projName').oninput = e => { S.name = e.target.textContent; save(); };
 $('#wpm').onchange = e => { S.wpm = +e.target.value || 150; save(); };
 $('#format').onchange = e => { S.format = e.target.value; save(); };
-$('#voFile').onchange = e => { S.fileName = e.target.files[0]?.name || ''; $('#voName').textContent = S.fileName || 'No file chosen'; save(); };
+$('#voFile').onchange = async e => {
+  const f = e.target.files[0]; S.fileName = f?.name || ''; $('#voName').textContent = S.fileName || 'No file chosen'; save();
+  if (!f || !CAP.transcribe) return; status('Transcriber: listening (first run downloads a speech model)'); setAgent('transcriber', 'working');
+  try {
+    const r = await (await fetch('/api/transcribe', { method: 'POST', headers: { 'X-Filename': f.name }, body: f })).json();
+    if (r.error) throw new Error(r.error);
+    S.script = r.text; S.words = r.words; $('#script').value = r.text; save(); say(`Transcribed ${r.words.length} words (${r.language}). Segment times will follow the real voice.`);
+  } catch (err) { say('Transcription failed: ' + err.message); }
+  setAgent('transcriber', 'idle'); status('Ready');
+};
 $('#voName').textContent = S.fileName || 'No file chosen';
 $('#fontH').value = S.brand.fontH; $('#fontB').value = S.brand.fontB;
 $('#fontH').oninput = e => { S.brand.fontH = e.target.value; save(); }; $('#fontB').oninput = e => { S.brand.fontB = e.target.value; save(); };
