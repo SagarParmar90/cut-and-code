@@ -1,4 +1,4 @@
-"""Cut & Code. Local project tools and studio. Requires Python 3.9+ and FFmpeg."""
+"""Cut & Code. Local project tools. Requires Python 3.9+ and FFmpeg."""
 
 import argparse, contextlib, copy, hashlib, json, math, os, re, secrets, shutil
 import subprocess as sp, sys, tempfile, threading, time, webbrowser, wave, struct
@@ -861,7 +861,7 @@ def direct(p, plan):
             check(0 <= j < len(s["layers"]), "Bad layer number")
             obj = s["layers"][j]
             check(
-                not obj["locked"], "Unlock the layer in the studio before changing it"
+                not obj["locked"], "Unlock the layer before changing it"
             )
             check(
                 set(entry["set"]) <= set(obj) | EXTRAS,
@@ -884,16 +884,14 @@ def main():
         "action",
         choices=[
             "new",
-            "serve",
             "inspect",
             "apply",
-            "standalone",
             "doctor",
             "direct",
             "brief",
         ],
         nargs="?",
-        default="serve",
+        default="inspect",
     )
     cli.add_argument("project", nargs="?", default="demo")
     cli.add_argument("--video", type=Path)
@@ -912,9 +910,6 @@ def main():
         "Project names use letters, numbers, _ or -",
     )
     base = WORK / args.project
-    if args.action == "standalone":
-        (args.file or HOME / "Canvas.html").write_text(html(), encoding="utf8")
-        return
     if args.action == "doctor":
         for name in ["ffmpeg", "ffprobe", "whisper"]:
             print(
@@ -924,7 +919,7 @@ def main():
         return
     if args.action == "new":
         return new(args)
-    if not base.exists() and args.project == "demo" and args.action == "serve":
+    if not base.exists() and args.project == "demo":
         new(args)
     p = validate(read(base / "project.json"))
     if args.action == "brief":
@@ -941,24 +936,10 @@ def main():
         check(args.file and args.revision, "Supply --file and --revision")
         print("Saved revision", save(read(args.file), args.revision))
         return
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), API)
-    server.host = "127.0.0.1:" + str(server.server_port)
-    url = "http://" + server.host + "/"
-    print("Studio:", url, flush=True)
-    if not args.no_open:
-        webbrowser.open(url)
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        if job:
-            job.cancel()
-        server.server_close()
 
 
 if __name__ == "__main__":
     try:
         main()
     except (ValueError, FileNotFoundError, KeyError, sp.CalledProcessError) as e:
-        sys.exit("Studio: " + str(e))
+        sys.exit("Cut & Code: " + str(e))

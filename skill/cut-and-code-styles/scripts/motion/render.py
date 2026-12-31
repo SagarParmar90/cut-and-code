@@ -37,7 +37,7 @@ def has_alpha(f):
     return tag or bool(re.match(r"(yuva|rgba|bgra|argb|abgr|gbrap)", d.get("pix_fmt", ""))), d["codec_name"]
 
 
-_CLIPS = {}  # decoded clips, so the Studio does not decode them again on every live edit
+_CLIPS = {}  # decoded clips, so they are not decoded again
 
 
 def clip_frames(e, root):

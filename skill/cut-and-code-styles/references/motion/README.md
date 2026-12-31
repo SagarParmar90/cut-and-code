@@ -1,4 +1,4 @@
-# Motion pass (v3): camera, animated captions, motion graphics, SFX, editor
+# Motion pass (v3): camera, animated captions, motion graphics, SFX
 
 The v2 engine cut correctly but looked flat: near-zero zooms (1.00→1.01), static captions, cards that only appeared.
 The motion pass sits on top of the built reel and fixes that. Everything is local, headless and deterministic.
@@ -8,7 +8,7 @@ raw.mp4 ─ motion reframe ─▶ reframed.mp4 ─┐
 raw words ─ motion roughcut ─▶ edit.json + words.json (output timeline)
                          motion plan --camera ─▶ edit.json (eased moves) + motion.json (captions, transitions)
                          art-direct motion.json (see catalogue) ─ motion lint
-cc.py build ─▶ work/P/source.mp4 ─ motion board (stills) ─ motion render (preview) ─ motion editor (Figma-style)
+cc.py build ─▶ work/P/source.mp4 ─ motion board (stills) ─ motion render (preview)
                                                          └ motion render --approved-revision (final, 1080p)
 ```
 
@@ -25,10 +25,9 @@ cc.py build ─▶ work/P/source.mp4 ─ motion board (stills) ─ motion render
 | `board P --motion M --out board.jpg` | Storyboard contact sheet (key frames with overlay) before the full render. |
 | `render P --motion M [--width 540] [--sfx-peak -22]` | Preview. `--sfx-peak` sets the [sound level](sounds.md#how-loud). When only sound changed, the picture is reused and it takes seconds. Overlay frames come from `web/motion.js` stepped in headless Chrome, composited on the built reel with SFX, grain and vignette. `--approved-revision HASH` renders the final 1080p export. |
 | `matte IN OUT [--model rvm_mobilenetv3_fp32.onnx]` | Person cut-out so elements with `"behind": true` sit behind the speaker. Works out of the box with a small bundled model. The optional RVM model (GPL-3.0, separate download) gives finer hair. Run it on `work/P/source.mp4`, set top-level `"matte"` in motion.json. |
-| `editor P --motion M` | The Studio (127.0.0.1 + token): library, layers, live stage, plan as JSON, activity log, motion curve and presets, project colours, tracks with cuts, captions, sound and voice. Plays changes agents make to motion.json layer by layer, each agent with its own cursor (`Live` turns this off, any click or key skips ahead). `Replay build` rebuilds the finished edit from nothing. `Check` runs the craft gate. Re-skin it in `scripts/motion/web/studio-tokens.css`. |
 | `sounds [--build cuts.json --library DIR]` | Lists the sound pack, or rebuilds it from the owner's library ([sounds](sounds.md)). |
-| `layer P add JSON \| set N JSON \| remove N \| list [--by NAME]` | Changes ONE layer of `work/P/motion.json` safely, even with several agents at once, and logs who did it. An open Studio shows it live: the agent's cursor, the layer landing, the moment playing. JSON may be a file name, or `-` for stdin. |
-| `note P "text" --by NAME [--at 3.2]` | Adds a line to the Studio activity log and shows it on that agent's cursor. |
+| `layer P add JSON \| set N JSON \| remove N \| list [--by NAME]` | Changes ONE layer of `work/P/motion.json` safely, even with several agents at once, and logs who did it. JSON may be a file name, or `-` for stdin. |
+| `note P "text" --by NAME [--at 3.2]` | Adds a line to the project's activity log. |
 
 ## Camera moves (edit.json shot `move`)
 `{"type": "settle|punch-in|push-in|pull-out|drift|hold", "amount": 0.14, "at": 0.0, "dur": 0.35, "from": 1.2, "focus": [540, 820], "ease": "snapSettle"}` — a list runs in order.
@@ -92,4 +91,4 @@ Captions (`captions`): word-by-word, words land from oversize with a blur and se
 8. Words move at speech rhythm: captions are always driven by word timings (hard rule).
 
 ## Brand kit (`--brand brand.json`)
-`{"accent":"#FF5A1F","ink":"#FFFFFF","card":"#0E0E10","captionFont":"Strong","heroFont":"Italic","logo":"assets/logo.png"}` — overrides the style palette; the editor's Brand panel edits the same fields live. `titleFont` sets the big title line. Fonts (bundled, OFL): Strong, Poster, Book, Italic, SerifItalic, Syne, SyneLight, Grotesk, GroteskLight, GroteskBold, GroteskLabel. Hindi and Gujarati letters are covered in every font.
+`{"accent":"#FF5A1F","ink":"#FFFFFF","card":"#0E0E10","captionFont":"Strong","heroFont":"Italic","logo":"assets/logo.png"}` — overrides the style palette. `titleFont` sets the big title line. Fonts (bundled, OFL): Strong, Poster, Book, Italic, SerifItalic, Syne, SyneLight, Grotesk, GroteskLight, GroteskBold, GroteskLabel. Hindi and Gujarati letters are covered in every font.

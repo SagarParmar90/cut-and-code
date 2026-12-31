@@ -4,7 +4,7 @@ Give this file to ChatGPT, Gemini or any chat assistant, together with the trans
 
 ```
 python3 scripts/run.py motion prep --video raw.mp4 --out prep      # add --words raw.srt only to fix spelling
-python3 scripts/run.py studio --video prep/clean.mp4 --words prep/words.json --plan plan.json
+python3 scripts/run.py draft --video prep/clean.mp4 --words prep/words.json --plan plan.json
 ```
 
 Run the first line before you ask the assistant. It writes the words from the voice (no subtitle file needed), cuts the pauses and times every word. Give the assistant `prep/words.json`, not an `.srt`.

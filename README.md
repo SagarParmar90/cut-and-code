@@ -12,7 +12,6 @@ Works as a Claude skill (`skill/cut-and-code-styles/SKILL.md`) and as a plain CL
 - **Your own sounds**: point it at your library once and it builds a pack. The public repo carries no sounds, see [sounds](skill/cut-and-code-styles/references/motion/sounds.md).
 - **Clips from motion libraries** go on the video as transparent overlays, see [libraries](skill/cut-and-code-styles/references/motion/libraries.md).
 - **Depth and layout**: type behind the speaker, and a speaker card that makes room for graphics.
-- **Cut & Code Studio**: a local timeline app that shows your coding agent at work: its cursor adds layers one by one while the preview plays them.
 - **A craft gate** that refuses a reel made of only a title and captions.
 - **Hindi, Gujarati and Hinglish captions.**
 
@@ -45,12 +44,12 @@ Explain each step in one short line, and fix errors yourself before asking me.
 
 Restart the agent, open it in the folder that holds your video, and say:
 
-> Edit raw.mp4 with Cut & Code. Open the Studio first so I can watch.
+> Edit raw.mp4 with Cut & Code and show me a preview.
 
 ### How to use it, in short
 1. **Put your raw talking-head video in a folder** and open your agent in that folder.
 2. **Ask for the edit** with the sentence above. No subtitle file is needed: the skill listens to the voice (English, Hindi, Hinglish), cuts pauses, writes a storyboard and builds the reel in the Cut & Code look.
-3. **Watch it in the Studio** (a local timeline in your browser). Ask for changes in plain words: "make the hook bigger", "less zoom", "new caption colour".
+3. **Review the preview MP4.** Ask for changes in plain words: "make the hook bigger", "less zoom", "new caption colour".
 4. **Approve, then export.** Nothing is exported until you say so.
 
 Options: pick another style by name ("use Podcast Quote Cards"), or say "in Hinglish" if the voice is mixed. More detail and per-agent steps: [INSTALL.md](skill/cut-and-code-styles/INSTALL.md) and [START-HERE.md](skill/cut-and-code-styles/START-HERE.md).
@@ -80,15 +79,15 @@ Prefer Node? `npx skills add SagarParmar90/cut-and-code` does the same.
 Full guide: [docs/GUIDE.md](docs/GUIDE.md).
 1. **Reframe + rough cut** the raw (`motion reframe`, `motion roughcut`).
 2. **Transcribe** to word timings (`words.json` or `.srt`). No timings, no text.
-3. **Scaffold** with `studio --video --words` (house look) or `dna plan --style <id>`.
+3. **Scaffold** with `draft --video --words` (house look) or `dna plan --style <id>`.
 4. **Art-direct** `edit.json` against the style DNA.
 5. **Motion pass** with `motion plan`, then tweak `motion.json`.
 6. **Lint**: `dna lint` and `motion lint` must pass.
-7. **Preview, approve, export**: `motion board`, `motion render`, `motion editor`, final render with `--approved-revision`.
+7. **Preview, approve, export**: `motion board`, `motion render`, final render with `--approved-revision`.
 
 ## Repo layout
 ```
-skill/cut-and-code-styles/   the skill (SKILL.md, scripts, DNA references, motion engine, editor)
+skill/cut-and-code-styles/   the skill (SKILL.md, scripts, DNA references, motion engine)
 install.py                   installer for coding agents
 tests/                       regression tests (python3 -m unittest discover tests)
 docs/GUIDE.md                step-by-step user guide

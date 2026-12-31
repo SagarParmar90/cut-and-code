@@ -2,7 +2,7 @@
 
 ## Runtime
 
-Use a local shell, Python 3.10 to 3.12, FFmpeg with libx264, and ffprobe. For browser review use recent Chrome. The basic editor, manual render and JSON commands require only Python's standard library plus FFmpeg. Build and analyze use the dependencies in scripts/requirements.txt. Automated previews and exports use Playwright. From the project directory, with CC set to the absolute path to scripts/cc.py, use a virtual environment if needed.
+Use a local shell, Python 3.10 to 3.12, FFmpeg with libx264, and ffprobe. For browser review use recent Chrome. The manual render and JSON commands require only Python's standard library plus FFmpeg. Build and analyze use the dependencies in scripts/requirements.txt. Automated previews and exports use Playwright. From the project directory, with CC set to the absolute path to scripts/cc.py, use a virtual environment if needed.
 
 ```sh
 python3 -m venv .venv
@@ -28,10 +28,10 @@ The full skill includes eight private reference clips in assets/originals for of
 
 ## Review and interchange
 
-Open the browser editor with serve. Use Fit, pan empty space, drag and resize layers, double-click copy and change typography, animation or timing in the inspector. Space plays. Save before requesting agent edits. Notes are read on the next invocation. Use Review agent edits to load saved changes after reconciling local edits.
+Review changes by rendering a preview MP4 or a board still. Agent edits go through `direct` or `motion layer`.
 
 Each work/slug folder contains project.json, source.mp4 or demo.wav, optional masks and assets. Generated recipes also keep a cut list and 48 kHz audio stems. Align Dialogue, Music and Effects WAVs at zero with the MP4 muted in an external editor. The combined mix has mastering applied. Backgrounds, crop, sound and cuts are baked into source.mp4. Keep original media, mattes and plates separately for reconstruction. recipe.json is the original build plan. project.json is the live layout. Never overwrite the live layout with the plan.
 
 For the older 24 fps Claude reel, point CC_WORK at the extracted Reel/work directory, use the slug claude and run verify. Keep 30 fps projects in their original editor until rebuilt. History stores previous JSON revisions. Use a new direct plan to restore a field. For structural edits only, extract the project object from inspect, preserve locks, and run `python3 "$CC" apply reel --file updated.json --revision HASH`. Keep total time and media fixed.
 
-For handoff, point the other coding assistant at the new workspace root. Tell it to read AGENTS.md and use scripts/cc.py from there. CLAUDE.md and GEMINI.md contain the same instructions. No automatic host discovery is required. Open-Studio.command (Mac), Open-Studio.bat (Windows) and open-studio.sh (Linux) open it when a project is included. Otherwise run `python3 scripts/run.py serve SLUG` there. The handoff includes current media and layers. It excludes history, old previews, raw videos, reference videos, standalone plates and external runtimes. Review notes, filenames and recipe paths before external sharing.
+For handoff, point the other coding assistant at the new workspace root. Tell it to read AGENTS.md and use scripts/cc.py from there. CLAUDE.md and GEMINI.md contain the same instructions. No automatic host discovery is required. Render previews there with `python3 scripts/run.py motion render SLUG --motion work/SLUG/motion.json`. The handoff includes current media and layers. It excludes history, old previews, raw videos, reference videos, standalone plates and external runtimes. Review notes, filenames and recipe paths before external sharing.

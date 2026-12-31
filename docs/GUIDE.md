@@ -8,7 +8,7 @@ python $CC doctor
 Run from a folder that holds your raw video. Projects are created under `work/<name>/`; keep project names simple (`reel`).
 
 ## 1. Pick a style
-Skip this for the Cut & Code house look: it is the default. `python $CC studio --video RAW --words WORDS` writes a directed first draft and opens the Studio. For another style:
+Skip this for the Cut & Code house look: it is the default. `python $CC draft --video RAW --words WORDS` writes a directed first draft and a preview MP4. For another style:
 
 Match your video type to a style in the README table. You can pass a number, id, old name or a tag (`podcast`). Testing several styles? Use a different one per clip.
 
@@ -46,7 +46,6 @@ python $CC build reel --video RAW --recipe review/edit.json
 cp review/motion.json review/words.json work/reel/
 python $CC motion board reel --motion work/reel/motion.json --out review/board.jpg
 python $CC motion render reel --motion work/reel/motion.json     # 540p preview
-python $CC motion editor reel --motion work/reel/motion.json     # the Studio
 ```
 Keep the engine `layers` empty when the motion pass draws text, otherwise captions double.
 
@@ -56,7 +55,7 @@ Watch the preview with sound. Check every text layer against its spoken word (±
 python $CC motion render reel --motion work/reel/motion.json --approved-revision HASH
 python $CC handoff --project reel --out ReelStudio
 ```
-`HASH` is printed by each render or editor save. `ReelStudio/Open-Studio` (Mac, Windows and Linux versions) reopens the Studio for later tweaks.
+`HASH` is printed by each render. `ReelStudio` is a self-contained copy: point any coding agent at it for later tweaks.
 
 ## Revisions
 `brief`, `inspect`, then `direct` with one-based scene/layer numbers. Never overwrite a project with an earlier recipe.

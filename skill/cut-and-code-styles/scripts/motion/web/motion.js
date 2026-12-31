@@ -352,7 +352,7 @@ window.renderAt = (t) => {
   };
   // Passes. rear: what sits behind the speaker. front: everything else. full: the picture itself is part of the frame
   // (looks and cut moves), so video, rear layers, speaker and front layers are stacked here. render.py picks one per
-  // frame. In the Studio there is no pass: rear layers are drawn and the speaker is punched out of them.
+  // frame. In the preview there is no pass: rear layers are drawn and the speaker is punched out of them.
   const pass = window.ccPass, person = window.ccPerson && window.ccPerson(), L = window.ccLook;
   const rear = () => { if (M.captions) { c.save(); drawCaptions(M.captions, t, "rear"); c.restore(); } (M.elements || []).filter((e) => e.behind).forEach(draw); };
   if (pass === "rear") { rear(); return true; }
