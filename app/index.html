@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cut & Code</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand"><b>Cut & Code</b><span id="projName" contenteditable spellcheck="false">Untitled reel</span></div>
+  <ol id="steps"></ol>
+  <div class="actions">
+    <button id="btnRun" class="ghost">Run agents</button>
+    <button id="btnApprove" class="primary" disabled>Approve storyboard</button>
+    <button id="btnRender" class="primary" disabled>Build motion graphic</button>
+  </div>
+</header>
+<main>
+  <aside id="left">
+    <section>
+      <h3>Script</h3>
+      <textarea id="script" rows="7" placeholder="Paste your script or the voiceover transcript here. Each sentence becomes a candidate segment."></textarea>
+      <label class="file">Voiceover / talking-head file <input id="voFile" type="file" accept="audio/*,video/*"></label>
+      <div id="voName" class="muted">No file chosen</div>
+      <div class="row"><label>Format<select id="format"><option>9:16</option><option>16:9</option><option>1:1</option></select></label>
+      <label>Words/min<input id="wpm" type="number" value="150" min="80" max="260"></label></div>
+    </section>
+    <section>
+      <h3>Brand kit</h3>
+      <div class="row"><label>Heading font<input id="fontH" value="Syne"></label><label>Body font<input id="fontB" value="Inter Tight"></label></div>
+      <div class="row colors" id="colors"></div>
+    </section>
+    <section>
+      <h3>Sub-agents</h3>
+      <ul id="agents"></ul>
+    </section>
+  </aside>
+  <div id="stage">
+    <div id="canvas"><div id="world"></div></div>
+    <div id="hud"><button id="zOut">-</button><span id="zLabel">100%</span><button id="zIn">+</button><button id="zFit">Fit</button></div>
+    <div id="empty">Paste a script on the left and press <b>Run agents</b>.<br>The storyboard appears here, one card per segment.</div>
+  </div>
+  <aside id="right">
+    <nav id="tabs"></nav>
+    <div id="panel"></div>
+  </aside>
+</main>
+<footer id="status">Ready</footer>
+<script src="app.js"></script>
+</body>
+</html>
