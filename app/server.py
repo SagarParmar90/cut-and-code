@@ -14,7 +14,7 @@ import http.server, json, os, shutil, subprocess, sys, tempfile, threading, time
 ROOT = os.path.dirname(os.path.abspath(__file__))
 JOBS = os.path.join(ROOT, "jobs")
 CLAUDE = os.environ.get("CC_AGENT_CMD") or shutil.which("claude")  # override for tests
-MODELS = {"plan": os.environ.get("CC_PLAN_MODEL", "sonnet"), "render": os.environ.get("CC_RENDER_MODEL", "opus")}
+MODELS = {"plan": os.environ.get("CC_PLAN_MODEL", "sonnet"), "render": os.environ.get("CC_RENDER_MODEL", "claude-opus-5-6")}
 
 def has_whisper():
     try:
