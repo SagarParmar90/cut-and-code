@@ -16,6 +16,13 @@ Works as a Claude skill (`skill/cut-and-code-styles/SKILL.md`) and as a plain CL
 - **A craft gate** that refuses a reel made of only a title and captions.
 - **Hindi, Gujarati and Hinglish captions.**
 
+## Second skill: storyboard first
+[`skill/storyboard-motion-edit`](skill/storyboard-motion-edit/SKILL.md) turns a talking-head video or a voiceover into motion graphics in this order: transcript, panels, hand-drawn storyboard, **your approval**, animated scenes, captions, sound, final MP4. Rendering stays locked until you approve the board. It works in Codex, Antigravity, Claude Code and other agents that read `SKILL.md`.
+```sh
+python3 skill/storyboard-motion-edit/install.py --setup
+```
+Then say: *Use storyboard-motion-edit on my video.*
+
 ## The 8 other styles
 | Style (id) | Use it for | Tags |
 |---|---|---|

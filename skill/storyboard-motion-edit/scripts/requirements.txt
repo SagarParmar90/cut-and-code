@@ -1,0 +1,6 @@
+faster-whisper>=1.1,<2
+av>=14,<17
+onnxruntime>=1.19
+opencv-python-headless>=4.10
+numpy
+scipy
