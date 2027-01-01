@@ -1,0 +1,3 @@
+- `yunet.onnx`: YuNet face detector from https://github.com/opencv/opencv_zoo, MIT licence.
+- Fonts in `fonts/`: Inter Tight, Playfair Display, Patrick Hand, Noto Sans Devanagari, Noto Sans Gujarati. SIL Open Font License 1.1 (https://openfontlicense.org), files from Fontsource.
+- Downloaded at setup, not included here: MODNet person cut-out (Apache-2.0), three.js (MIT), Playwright (Apache-2.0), faster-whisper (MIT).

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Storyboard Motion Edit"
+  short_description: "Storyboard first, then motion graphics"
+  default_prompt: "Use $storyboard-motion-edit to turn my video into a storyboard for approval, then a motion graphics edit."
+policy:
+  allow_implicit_invocation: true

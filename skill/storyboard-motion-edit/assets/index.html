@@ -1,0 +1,19 @@
+<!doctype html><meta charset=utf-8><title>edit</title><link rel="icon" href="data:,">
+<style>
+@font-face{font-family:"Inter Tight";font-weight:700;src:url(fonts/inter-tight-latin-700-normal.woff2)}
+@font-face{font-family:"Inter Tight";font-weight:800;src:url(fonts/inter-tight-latin-800-normal.woff2)}
+@font-face{font-family:"Inter Tight";font-weight:900;src:url(fonts/inter-tight-latin-900-normal.woff2)}
+@font-face{font-family:Playfair;font-style:italic;src:url(fonts/playfair-display-latin-600-italic.woff2)}
+@font-face{font-family:Playfair;src:url(fonts/playfair-display-latin-700-normal.woff2)}
+@font-face{font-family:"Noto Deva";src:url(fonts/noto-sans-devanagari-devanagari-800-normal.woff2);unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+A8E0-A8FF}
+@font-face{font-family:"Noto Gujr";src:url(fonts/noto-sans-gujarati-gujarati-800-normal.woff2);unicode-range:U+0964-0965,U+0A80-0AFF,U+200C-200D}
+*{box-sizing:border-box}body{margin:0;background:#000;font-family:var(--display);font-weight:800;color:var(--text)}
+#st{position:relative;overflow:hidden;background:var(--bg)}#st>*,.sc,.ab{position:absolute}#st>canvas,.sc,#st>.ly{left:0;top:0;width:100%;height:100%}.sc{display:none}
+.accent{color:var(--accent)}
+.glass{background:linear-gradient(140deg,#ffffff38,#ffffff10 45%,#ffffff24);backdrop-filter:blur(26px) saturate(1.5);border:2px solid #ffffff66;border-bottom-color:#ffffff22;box-shadow:0 40px 80px #0007,inset 0 2px 0 #ffffff88,inset 0 -20px 50px #ffffff14}
+.cap{white-space:nowrap;text-align:center;width:100%;left:0;line-height:1;transform-origin:50% 50%}
+.cap span{display:inline-block;margin:0 .13em;text-shadow:0 4px 18px #000b,0 2px 3px #000c}
+</style>
+<div id=st><div class=ly id=back></div><canvas id=sp></canvas><div class=ly id=mid></div><canvas id=cut></canvas><div class=ly id=front></div><canvas id=pip></canvas><div class=ly id=cap></div><div class=ly id=grain style="opacity:.045;mix-blend-mode:overlay"></div><div class=ly id=fl style="mix-blend-mode:screen;background:var(--flash)"></div></div>
+<script type=importmap>{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type=module>window.onunhandledrejection=e=>window.failed=String(e.reason?.stack||e.reason);import('/assets/engine.js').catch(e=>window.failed=String(e.stack||e))</script>

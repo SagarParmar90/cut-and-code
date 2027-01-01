@@ -1,0 +1,6 @@
+{
+ "placeholder": true,
+ "colors": {"accent": "#f5b92e", "hot": "#ffc83a", "text": "#f8efdc", "caption": "#fff8e8", "ink": "#1b1410", "bg": "#1b0a12", "flash": "#ffe7ae"},
+ "fonts": {"display": {"family": "", "files": []}, "serif": {"family": "", "files": []}},
+ "caption": {"size": 92}
+}

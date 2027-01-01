@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Storyboard feedback board</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;color-scheme:dark;background:#1e1e1e;color:#f2f2f0;font:16px/1.4 system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 340px;overflow:hidden}
+header{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:8px 16px;background:#2c2c2c;border-bottom:1px solid #444}
+h1{font-size:18px;line-height:1.2;margin:0;flex:1}h1 small{display:block;font-weight:400;font-size:13px;color:#bdbdb8}
+button{font:inherit;font-size:15px;color:inherit;background:#3a3a3a;border:0;border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer;white-space:nowrap}
+button:hover{background:#4a4a4a}button.go{background:#d4f542;color:#161616;font-weight:700}
+:focus-visible{outline:3px solid #7ab8ff;outline-offset:2px}
+#view{position:relative;overflow:hidden;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none;background:#1e1e1e radial-gradient(#3a3a3a 1px,transparent 1px) 0 0/22px 22px}
+#view.pan{cursor:grabbing}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+.f{position:absolute}.f h2{margin:0 0 6px;font-size:16px;font-weight:500;color:#d8d8d4;display:flex;justify-content:space-between;gap:8px}
+.art{position:relative}.art img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none}
+.f.on .art{outline:3px solid #d4f542}
+.f p{margin:8px 0 0;font-size:15px;line-height:1.35;color:#bdbdb8}.f p b{color:#f2f2f0;font-weight:500}
+.f>button{margin-top:10px}
+.pin{position:absolute;width:44px;height:44px;min-height:0;padding:0;margin:-44px 0 0 0;border-radius:22px 22px 22px 3px;background:#d4f542;color:#161616;font-weight:700;border:3px solid #161616;transform-origin:0 100%;z-index:2}
+.pin:hover{background:#e4ff62}.pin.done{background:#8d8d88}.pin.tmp{background:#ff7a59}
+#zoom{position:absolute;left:12px;bottom:12px;display:flex;gap:4px;background:#2c2c2c;border-radius:12px;padding:4px;z-index:5;cursor:default}
+#zoom button{background:none;padding:0 12px}#zoom button:hover{background:#444}
+aside{background:#2c2c2c;border-left:1px solid #444;display:flex;flex-direction:column;overflow:hidden}
+#box{padding:12px 16px;border-bottom:1px solid #444}#box label{display:block;font-weight:700;margin-bottom:6px}
+textarea{width:100%;font:inherit;font-size:16px;color:inherit;background:#1e1e1e;border:1px solid #666;border-radius:8px;padding:10px;resize:none;height:84px}
+.row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+#list{overflow:auto;flex:1;margin:0;padding:0;list-style:none}#list li{padding:12px 16px;border-bottom:1px solid #3d3d3d}
+#list li.done p{color:#9b9b96;text-decoration:line-through}#list p{margin:0 0 6px;white-space:pre-wrap;overflow-wrap:anywhere}
+#list .to{background:none;padding:0;min-height:32px;color:#d4f542;font-weight:500}
+#list .row{margin:0}#list .row button{font-size:14px;background:none;padding:0 10px 0 0;color:#cfcfca;text-decoration:underline}
+#none{padding:16px;color:#bdbdb8;margin:0}#state{margin:0;padding:8px 16px;font-size:14px;color:#bdbdb8;border-top:1px solid #444}
+#sheet{display:none}
+@media(max-width:760px){body{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}aside{border:0;border-top:1px solid #444;max-height:52vh}
+#sheet{display:block}aside:not(.open) #list,aside:not(.open) #none,aside:not(.open) #state{display:none}header{padding:8px 12px;gap:8px}#top{display:none}}
+[hidden]{display:none!important}
+</style></head><body>
+<header><h1>/*TITLE*/<small>Tap a panel to comment. Drag to move, pinch to zoom.</small></h1><button id="sheet" aria-expanded="false">Comments</button><button id="copy">Copy all</button></header>
+<div id="view"><div id="world"></div><div id="zoom"><button id="out" aria-label="Zoom out">−</button><button id="fit">Fit all</button><button id="in" aria-label="Zoom in">+</button></div></div>
+<aside id="side"><form id="box" hidden><label for="text" id="where"></label><textarea id="text" placeholder="What should change here?"></textarea><div class="row"><button class="go">Save comment</button><button type="button" id="cancel">Cancel</button></div></form>
+<p id="none">No comments yet. Tap the exact spot on a panel you want changed.</p><ul id="list"></ul><p id="state" role="status">Connecting…</p></aside>
+<script>
+{
+const DATA=/*DATA*/;
+const $=i=>document.getElementById(i),view=$('view'),world=$('world'),KEY='/*KEY*/';
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+let store={c:{},dirty:{}};try{store=Object.assign(store,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
+let keep=true;const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch{keep=false}};
+let db=null,target=null,cam={x:0,y:0,z:1},W=0,H=0;
+const name=id=>{const f=DATA.find(d=>d.id===id);return f?f.name:id};
+const items=()=>Object.entries(store.c).filter(([,c])=>c&&typeof c.text==='string').map(([id,c])=>({id,...c})).sort((a,b)=>(+a.at||0)-(+b.at||0));
+
+/* frames */
+const nodes={};
+for(const d of DATA){
+  const art=el('div',{className:'art'},el('img',{src:d.img,alt:d.alt}));art.dataset.f=d.id;
+  const add=el('button',{type:'button',textContent:'Comment on this'});add.onclick=()=>compose(d.id,.5,.5);
+  const n=el('section',{className:'f'},el('h2',{},el('span',{textContent:d.name}),el('span',{textContent:d.time||''})),art);
+  for(const [a,b] of d.notes)n.append(el('p',{},el('b',{textContent:a?a+' ':''}),b));
+  n.append(add);world.append(n);nodes[d.id]=n;
+}
+function layout(){
+  const cols=view.clientWidth<700?2:4,g=44,w=290;let x=0,y=0,row=0;
+  DATA.forEach((d,i)=>{const n=nodes[d.id];
+    if(d.wide){if(x){y+=row+g;x=0;row=0}n.style.width=Math.min(cols*w+(cols-1)*g,960)+'px'}else n.style.width=w+'px';
+    n.style.left=x+'px';n.style.top=y+'px';row=Math.max(row,n.offsetHeight);
+    x+=w+g;if((x>=cols*(w+g))||d.wide){x=0;y+=row+g;row=0}});
+  W=cols*w+(cols-1)*g;H=y+row;
+}
+/* camera */
+function apply(){world.style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.z})`;world.style.setProperty('--k',1/cam.z);
+  world.querySelectorAll('.pin').forEach(p=>p.style.transform=`scale(${Math.min(3,1/cam.z)*.82})`);view.style.backgroundPosition=cam.x+'px '+cam.y+'px'}
+function zoom(f,x=view.clientWidth/2,y=view.clientHeight/2){const z=Math.min(3,Math.max(.12,cam.z*f)),k=z/cam.z;cam={x:x-(x-cam.x)*k,y:y-(y-cam.y)*k,z};apply()}
+function fit(){const z=Math.min(1,(view.clientWidth-32)/W,(view.clientHeight-32)/H);cam={z,x:(view.clientWidth-W*z)/2,y:16};apply()}
+function start(){const z=Math.min(1,(view.clientWidth-32)/W);cam={z,x:(view.clientWidth-W*z)/2,y:16};apply()}
+function focus(id,fx=.5,fy=.5){const a=nodes[id].querySelector('.art'),n=nodes[id],z=Math.max(cam.z,Math.min(1,view.clientWidth/(n.offsetWidth+40)));
+  cam={z,x:view.clientWidth/2-(n.offsetLeft+a.offsetWidth*fx)*z,y:view.clientHeight/2-(n.offsetTop+a.offsetTop+a.offsetHeight*fy)*z};apply()}
+$('in').onclick=()=>zoom(1.3);$('out').onclick=()=>zoom(1/1.3);$('fit').onclick=fit;
+view.addEventListener('wheel',e=>{e.preventDefault();const r=view.getBoundingClientRect();if(e.ctrlKey||e.metaKey||!e.deltaX&&Math.abs(e.deltaY)>=60)zoom(Math.exp(-Math.max(-120,Math.min(120,e.deltaY))*(e.ctrlKey?.01:.002)),e.clientX-r.left,e.clientY-r.top);else{cam.x-=e.deltaX;cam.y-=e.deltaY;apply()}},{passive:false});
+const P=new Map();let moved=false,down=null;
+view.addEventListener('pointerdown',e=>{if(e.target.closest('#zoom')||e.button>0)return;if(!P.size){moved=false;down={t:e.target,x:e.clientX,y:e.clientY}}else moved=true;P.set(e.pointerId,{x:e.clientX,y:e.clientY})});
+addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;const r=view.getBoundingClientRect();
+  if(P.size===1){if(!moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<8)return;moved=true;view.classList.add('pan');cam.x+=e.clientX-p.x;cam.y+=e.clientY-p.y;apply()}
+  else{const o=[...P].find(([i])=>i!==e.pointerId)[1],d0=Math.hypot(p.x-o.x,p.y-o.y)||1,d1=Math.hypot(e.clientX-o.x,e.clientY-o.y);
+    cam.x+=(e.clientX-p.x)/2;cam.y+=(e.clientY-p.y)/2;zoom(d1/d0,(e.clientX+o.x)/2-r.left,(e.clientY+o.y)/2-r.top)}
+  P.set(e.pointerId,{x:e.clientX,y:e.clientY})});
+function up(e){if(!P.delete(e.pointerId)||P.size)return;view.classList.remove('pan');if(e.type!=='pointerup'||moved)return;
+  const a=down.t.closest&&down.t.closest('.art');if(!a||down.t.closest('button'))return;const r=a.getBoundingClientRect();compose(a.dataset.f,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)}
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+view.addEventListener('click',e=>{if(moved&&!e.target.closest('#zoom')){e.stopPropagation();e.preventDefault()}},true);
+
+/* comments */
+function compose(f,x,y,id=null,text=''){target={f,x,y,id};$('box').hidden=false;$('where').textContent=(id?'Edit comment on ':'Comment on ')+name(f);$('text').value=text;draw();$('text').focus({preventScroll:true});}
+function close(){target=null;$('box').hidden=true;$('text').value='';draw()}
+$('cancel').onclick=close;
+$('box').onsubmit=e=>{e.preventDefault();const text=$('text').value.trim();if(!text||!target)return;const{f,x,y,id}=target,old=id&&store.c[id];
+  put(id||'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),{frame:f,panel:name(f),x:+x.toFixed(3),y:+y.toFixed(3),text,at:old?old.at:Date.now(),done:false});close()};
+$('text').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))$('box').requestSubmit();if(e.key==='Escape')close()});
+function put(id,c){if(c)store.c[id]=c;else delete store.c[id];store.dirty[id]=1;local();draw();flush()}
+function draw(){
+  world.querySelectorAll('.pin').forEach(p=>p.remove());Object.entries(nodes).forEach(([k,n])=>n.classList.toggle('on',!!target&&target.f===k));
+  const all=items(),pin=(f,x,y,t,cls,fn)=>{const a=nodes[f]?.querySelector('.art');if(!a)return;const b=el('button',{type:'button',className:'pin '+cls,textContent:t,onclick:fn});b.setAttribute('aria-label','Comment '+t+' on '+name(f));b.style.left=(+x||0)*100+'%';b.style.top=(+y||0)*100+'%';a.append(b)};
+  $('list').replaceChildren(...all.map((c,i)=>{pin(c.frame,c.x,c.y,String(i+1),c.done?'done':'',()=>{side(true);li.scrollIntoView({block:'nearest'})});
+    const b=(t,fn)=>el('button',{type:'button',textContent:t,onclick:fn});
+    const li=el('li',{className:c.done?'done':''},el('button',{type:'button',className:'to',textContent:(i+1)+'. '+name(c.frame),onclick:()=>nodes[c.frame]&&focus(c.frame,+c.x,+c.y)}),el('p',{textContent:c.text}),
+      el('div',{className:'row'},b(c.done?'Reopen':'Resolve',()=>{const{id,...r}=c;put(id,{...r,done:!c.done})}),b('Edit',()=>compose(c.frame,+c.x,+c.y,c.id,c.text)),b('Delete',()=>put(c.id,null))));return li}));
+  if(target&&!target.id)pin(target.f,target.x,target.y,'+','tmp',()=>$('text').focus());
+  $('none').hidden=all.length>0;$('sheet').textContent=all.length?'Comments '+all.length:'Comments';apply();
+}
+function side(o){$('side').classList.toggle('open',o);$('sheet').setAttribute('aria-expanded',o)}
+$('sheet').onclick=()=>side(!$('side').classList.contains('open'));
+$('copy').onclick=async()=>{const t=items().map((c,i)=>`${i+1}. ${name(c.frame)}${c.done?' (resolved)':''}: ${c.text}`).join('\n');let ok=false;if(!t){say('Nothing to copy yet.');return}
+  try{await navigator.clipboard.writeText(t);ok=true}catch{const a=el('textarea',{value:t});document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch{}a.remove()}
+  $('copy').textContent=ok?'Copied':'Copy failed';setTimeout(()=>$('copy').textContent='Copy all',1800)};
+/* saving */
+const say=t=>$('state').textContent=t;
+const offline=()=>say(keep?'Saved in this browser. When you are done, press Copy all and paste it in the chat.':'Not being saved. Use Copy all before you leave.');
+let busy=false;
+async function flush(){if(!db){if(noDb)offline();return}if(busy)return;busy=true;
+  try{for(let id;id=Object.keys(store.dirty)[0];){const c=store.c[id],v=JSON.stringify(c);say('Saving…');const d=db.doc('feedback/'+id);if(c)await d.set(c);else await d.delete();if(JSON.stringify(store.c[id])===v)delete store.dirty[id];local()}say('Saved online.')}
+  catch(e){say('Could not save online. Kept in this browser; use Copy all.')}busy=false}
+let noDb=!window.claude;if(noDb)offline();
+else{const slow=setTimeout(()=>{if(!db)say('Still connecting. Comments are kept in this browser for now.')},10000);
+  window.claude.use('db').then(d=>{clearTimeout(slow);db=d;if(!d){noDb=true;offline();return}
+    d.collection('feedback').onSnapshot(s=>{const n={};s.docs.forEach(x=>n[x.id]=x.data());const cached=s.metadata&&s.metadata.fromCache;
+      for(const id in store.dirty)if(store.c[id])n[id]=store.c[id];else delete n[id];store.c=cached?{...store.c,...n}:n;local();draw();if(!Object.keys(store.dirty).length&&!cached)say('Saved online.')},()=>say('Could not load saved comments. Use Copy all.'));flush()}).catch(()=>{noDb=true;offline()})}
+/* boot */
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({target,text:$('text').value,cam}));
+function boot(s){layout();start();draw();if(s?.cam){cam=s.cam;apply()}if(s?.target)compose(s.target.f,s.target.x,s.target.y,s.target.id,s.text)}
+hot?.ready?hot.ready(boot):boot(hot?.data);
+let lw=view.clientWidth;const fix=()=>{layout();apply()};document.fonts?.ready.then(fix);addEventListener('load',fix);
+const ro=new ResizeObserver(()=>{if(view.clientWidth!==lw){lw=view.clientWidth;layout();start()}});ro.observe(view);
+}
+</script></body></html>
